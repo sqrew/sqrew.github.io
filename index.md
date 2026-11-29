@@ -35,8 +35,15 @@ title: Home
   <div class="project-card highlight">
     <h3><a href="carp-voxel-engine/">Voxel Alchemy Engine</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
-    <p>Real-time 3D GPU voxel sandbox and raymarcher compiled from Carp Lisp. Cellular fluids, colored GI, spectral terrain, modular spell wands, and black hole lensing.</p>
+    <p>Real-time 3D GPU voxel sandbox and raymarcher compiled from Carp Lisp. Cellular fluids, 6-DOF AVBD monoliths, spectral terrain, modular spell wands, and black hole lensing.</p>
     <a href="carp-voxel-engine/" class="card-link">Run Demo →</a>
+  </div>
+
+  <div class="project-card highlight">
+    <h3><a href="wave-lenia/">Wave Lenia</a></h3>
+    <p class="card-tech">Carp · WebGPU · WebAssembly</p>
+    <p>Real-time 3D evolutionary Flow-Lenia artificial life lab compiled from Carp Lisp. Sparse brick FVM hydrodynamics, workgroup 3D FFT convolutions, chemotaxis, and k-space audio synthesis.</p>
+    <a href="wave-lenia/" class="card-link">Run Demo →</a>
   </div>
 
   <div class="project-card highlight">

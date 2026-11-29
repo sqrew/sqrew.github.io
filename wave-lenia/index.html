@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>wave_lenia — 3D Conserved Flow-Lenia & Modular Synth Lab</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #02050b;
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+      color: #d8e8ff;
+    }
+    #canvas {
+      display: block; width: 100vw; height: 100vh;
+      border: 0; outline: none; background: #02050b;
+    }
+    .hidden { display: none !important; }
+
+    #rack {
+      position: fixed; top: 14px; right: 14px; width: 348px;
+      max-height: calc(100vh - 28px); overflow-y: auto;
+      background: rgba(7, 13, 24, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(95, 175, 255, 0.24);
+      border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65);
+      font-size: 11px; z-index: 25;
+      transition: opacity 0.18s ease, transform 0.18s ease, width 0.18s ease;
+    }
+    body.wide-rack #rack { width: 490px; }
+    #rack.rack-hidden { opacity: 0; pointer-events: none; transform: translateX(18px); }
+    #rack::-webkit-scrollbar { width: 5px; }
+    #rack::-webkit-scrollbar-thumb { background: rgba(110, 180, 255, 0.28); border-radius: 4px; }
+
+    .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+    .brand { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: #7ce8ff; flex-shrink: 0; }
+    .sub { font-size: 9.5px; color: #7fa2c9; text-align: right; line-height: 1.25; }
+
+    .telem-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      background: rgba(12, 22, 40, 0.78);
+      border: 1px solid rgba(90, 160, 245, 0.18);
+      border-radius: 8px; padding: 6px 8px; margin-bottom: 6px;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-lbl { font-size: 8.5px; color: #6e8eb5; text-transform: uppercase; }
+    .t-val { font-size: 11px; font-weight: 700; color: #e8f4ff; margin-top: 1px; white-space: nowrap; }
+    .t-val.ok { color: #5dffb6; }
+    .t-val.cyan { color: #6ee7ff; }
+    .t-val.amber { color: #ffd166; }
+
+    .rgb-box {
+      background: rgba(10, 18, 34, 0.85);
+      border: 1px solid rgba(95, 165, 245, 0.18);
+      border-radius: 8px; padding: 5px 8px 6px; margin-bottom: 6px;
+    }
+    .rgb-row {
+      display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 600; margin-bottom: 4px;
+    }
+    .c-r { color: #ff6b6b; }
+    .c-g { color: #5dffa8; }
+    .c-b { color: #68c8ff; }
+    .rgb-bar {
+      display: flex; width: 100%; height: 5px; border-radius: 3px; overflow: hidden;
+      background: rgba(25, 40, 68, 0.9);
+    }
+    #bar-r { background: #ff4d5a; height: 100%; width: 33%; transition: width 0.15s; }
+    #bar-g { background: #36f293; height: 100%; width: 34%; transition: width 0.15s; }
+    #bar-b { background: #3cb8ff; height: 100%; width: 33%; transition: width 0.15s; }
+
+    .spec-box {
+      background: rgba(8, 16, 30, 0.90);
+      border: 1px solid rgba(105, 175, 255, 0.20);
+      border-radius: 8px; padding: 6px 8px 5px; margin-bottom: 8px;
+    }
+    .spec-hdr { display: flex; justify-content: space-between; font-size: 9.5px; color: #8ab4df; margin-bottom: 4px; }
+    #spec-canvas { width: 100%; height: 42px; display: block; border-radius: 4px; }
+
+    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 5px; }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 5px; }
+    .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 5px; }
+    button {
+      background: rgba(24, 44, 76, 0.78); color: #d6ecff;
+      border: 1px solid rgba(100, 180, 255, 0.28);
+      border-radius: 6px; padding: 6px 4px; font-family: inherit;
+      font-size: 9.2px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, transform 0.06s;
+    }
+    button:hover { background: rgba(42, 78, 130, 0.90); border-color: #7ce8ff; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.36; cursor: not-allowed; transform: none; }
+    button:disabled:hover { background: rgba(24, 44, 76, 0.78); border-color: rgba(100, 180, 255, 0.28); }
+    #btn-pause.paused {
+      background: rgba(168, 92, 14, 0.88);
+      border-color: rgba(255, 209, 102, 0.78);
+      color: #fff3c4;
+    }
+    #btn-spin.active {
+      background: rgba(18, 84, 108, 0.84);
+      border-color: rgba(110, 231, 255, 0.55);
+      color: #8cf4ff;
+    }
+    button.pure { background: rgba(20, 82, 68, 0.70); border-color: rgba(93, 255, 182, 0.45); color: #d4ffee; }
+    button.pure:hover { background: rgba(28, 114, 94, 0.88); }
+    button.neuro {
+      background: linear-gradient(135deg, rgba(20, 96, 86, 0.84), rgba(76, 36, 132, 0.80));
+      border-color: rgba(110, 255, 208, 0.58); color: #e2fff6;
+    }
+    button.neuro:hover {
+      background: linear-gradient(135deg, rgba(28, 128, 114, 0.94), rgba(102, 48, 172, 0.92));
+      border-color: #8affdf;
+    }
+    button.bass { background: rgba(108, 32, 140, 0.65); border-color: rgba(225, 110, 255, 0.50); color: #f6d8ff; }
+    button.bass:hover { background: rgba(145, 44, 188, 0.85); }
+    button.spark { background: rgba(18, 92, 148, 0.75); border-color: rgba(110, 235, 255, 0.60); color: #d8fbff; }
+    button.spark:hover { background: rgba(28, 126, 198, 0.92); }
+    button.vamp { background: rgba(132, 24, 52, 0.68); border-color: rgba(255, 98, 128, 0.52); color: #ffd6df; }
+    button.vamp:hover { background: rgba(172, 32, 68, 0.88); }
+    .seed-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(95, 170, 250, 0.14);
+    }
+    #btn-roll-seed { padding: 4px 9px; font-size: 9.5px; }
+
+    .crack-row { display: grid; grid-template-columns: 1fr auto; gap: 5px; margin-bottom: 8px; }
+    #btn-crack {
+      padding: 7px 8px; font-size: 9.8px; font-weight: 700; letter-spacing: 0.04em;
+      background: linear-gradient(90deg, rgba(84, 52, 12, 0.82), rgba(18, 66, 98, 0.85));
+      border: 1px solid rgba(255, 196, 86, 0.55); color: #ffe8ad;
+    }
+    #btn-crack:hover {
+      background: linear-gradient(90deg, rgba(118, 72, 14, 0.95), rgba(26, 92, 138, 0.95));
+      border-color: #ffda75;
+    }
+    #btn-crack.active {
+      background: linear-gradient(90deg, rgba(180, 96, 12, 0.95), rgba(18, 128, 152, 0.95));
+      border-color: #7ef9ff; color: #ffffff;
+      box-shadow: 0 0 18px rgba(255, 188, 66, 0.35);
+    }
+    #btn-deck { padding: 7px 8px; font-size: 9.5px; }
+    #btn-deck.active { background: rgba(22, 92, 118, 0.88); border-color: #6ee7ff; color: #8af4ff; }
+
+    .sec-hdr {
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #78c8ff;
+      border-bottom: 1px solid rgba(100, 170, 250, 0.18);
+      padding-bottom: 3px; margin: 7px 0 6px;
+    }
+
+    /* Collapsible Eurorack Module Cards */
+    .mod-card {
+      background: rgba(12, 22, 40, 0.62);
+      border: 1px solid rgba(90, 160, 240, 0.18);
+      border-radius: 8px; margin: 6px 0;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mod-card.active {
+      background: rgba(14, 28, 52, 0.88);
+      border-color: rgba(115, 215, 255, 0.44);
+    }
+    .mod-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 9px; cursor: pointer;
+    }
+    .mod-hdr-left {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 9.8px; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; color: #9ec2e8;
+    }
+    .mod-card.active .mod-hdr-left { color: #82ecff; }
+    .mod-hdr input[type="checkbox"] {
+      accent-color: #6ee7ff; width: 13px; height: 13px; margin: 0; cursor: pointer;
+    }
+    .mod-badge {
+      font-size: 8.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+      background: rgba(30, 48, 76, 0.8); color: #6c8db3;
+      border: 1px solid rgba(100, 160, 220, 0.2);
+    }
+    .mod-card.active .mod-badge {
+      background: rgba(22, 96, 112, 0.75); color: #67ffca;
+      border-color: rgba(103, 255, 202, 0.45);
+    }
+    .mod-body {
+      padding: 4px 9px 7px;
+      border-top: 1px solid rgba(95, 170, 250, 0.15);
+    }
+
+    .ctrl { margin-bottom: 5px; }
+    .ctrl-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #b9d4f2; margin-bottom: 2px; }
+    .ctrl-val {
+      color: #7ce8ff; font-weight: 600; cursor: pointer;
+      padding: 0 3px; border-radius: 3px; border: 1px solid transparent;
+    }
+    .ctrl-val:hover { border-color: rgba(124, 232, 255, 0.45); background: rgba(20, 42, 74, 0.7); }
+    .val-edit {
+      width: 58px; background: #071326; color: #7ce8ff;
+      border: 1px solid #7ce8ff; border-radius: 3px;
+      font-family: inherit; font-size: 10px; font-weight: 600;
+      text-align: right; padding: 0 3px; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 5px; border-radius: 3px;
+      background: rgba(38, 64, 102, 0.85); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #7ce8ff; border: 1.5px solid #081526; cursor: pointer;
+    }
+    select {
+      width: 100%; background: rgba(16, 30, 54, 0.92); color: #dcf0ff;
+      border: 1px solid rgba(100, 175, 255, 0.30); border-radius: 6px;
+      padding: 5px 7px; font-family: inherit; font-size: 10.5px; outline: none;
+    }
+    .xyz-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 5px;
+    }
+    .hue-swatch {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.55); vertical-align: middle; margin-right: 4px;
+    }
+    #btn-spawn-xyz {
+      width: 100%; margin-top: 6px; padding: 6px 8px; font-size: 10.2px;
+      background: linear-gradient(135deg, rgba(16, 78, 96, 0.92), rgba(20, 108, 92, 0.88));
+      border-color: rgba(95, 255, 198, 0.52); color: #b8ffea;
+    }
+    #btn-spawn-xyz:hover {
+      background: linear-gradient(135deg, rgba(22, 104, 126, 0.96), rgba(28, 138, 114, 0.94));
+      border-color: #7ef9ff;
+    }
+
+    /* Live Custom WGSL Law JIT Editor */
+    .wgsl-top-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 5px; margin: 2px 0 6px;
+    }
+    #btn-wgsl-wide { padding: 4px 7px; font-size: 9px; }
+    #btn-wgsl-wide.active { background: rgba(24, 98, 124, 0.9); border-color: #7ef9ff; color: #9efaff; }
+    #wgsl-ed {
+      width: 100%; height: 195px; resize: vertical;
+      background: #050b16; color: #dff2ff;
+      border: 1px solid rgba(100, 185, 255, 0.34);
+      border-radius: 6px; padding: 7px 8px;
+      font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      font-size: 10.5px; line-height: 1.38; tab-size: 2;
+      outline: none; white-space: pre; overflow: auto;
+      user-select: text; -webkit-user-select: text;
+    }
+    #wgsl-ed:focus { border-color: #7ef9ff; box-shadow: 0 0 0 1px rgba(126, 249, 255, 0.25); }
+    #btn-wgsl-compile {
+      width: 100%; margin-top: 5px; padding: 6px 8px; font-size: 9.8px; font-weight: 700;
+      background: linear-gradient(135deg, rgba(18, 94, 86, 0.90), rgba(24, 72, 132, 0.90));
+      border-color: rgba(105, 255, 205, 0.56); color: #dcfff4;
+    }
+    #btn-wgsl-compile:hover {
+      background: linear-gradient(135deg, rgba(24, 124, 112, 0.96), rgba(34, 96, 174, 0.96));
+      border-color: #8affdf;
+    }
+    #wgsl-status {
+      margin: 5px 0 6px; padding: 4px 7px; border-radius: 5px;
+      font-size: 9.5px; line-height: 1.32; word-break: break-word;
+      background: rgba(9, 19, 36, 0.85); color: #8cb4de;
+      border: 1px solid rgba(95, 165, 240, 0.20);
+      user-select: text; -webkit-user-select: text;
+    }
+    #wgsl-status.ok {
+      background: rgba(12, 54, 44, 0.72); color: #6bffc3;
+      border-color: rgba(93, 255, 182, 0.42);
+    }
+    #wgsl-status.err {
+      background: rgba(68, 16, 28, 0.82); color: #ff8ca3;
+      border-color: rgba(255, 102, 132, 0.52);
+    }
+    .wgsl-param-hdr {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #7ac8ff;
+      border-top: 1px solid rgba(95, 170, 250, 0.15);
+      padding-top: 5px; margin: 4px 0 4px;
+    }
+
+    /* Crackmode Center HUD Watermark */
+    #crack-watermark {
+      position: fixed; left: 50%; top: 32%;
+      transform: translate(-180px, -50%);
+      pointer-events: none; text-align: center; z-index: 14;
+      background: rgba(6, 13, 26, 0.78);
+      border: 1px solid rgba(255, 200, 88, 0.36);
+      border-radius: 14px; padding: 18px 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.70);
+    }
+    body.wide-rack #crack-watermark { transform: translate(-250px, -50%); }
+    body.rack-closed #crack-watermark { transform: translate(-50%, -50%) !important; }
+    .cw-tag {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em;
+      color: #ffd166; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .cw-speed {
+      font-size: 30px; font-weight: 800; color: #7ef9ff;
+      letter-spacing: 0.02em; margin-bottom: 4px;
+    }
+    .cw-mult { font-size: 13px; font-weight: 700; color: #5dffb6; margin-bottom: 8px; }
+    .cw-sub { font-size: 10px; color: #8cb0d8; }
+
+    /* Bottom Cyber-Oscilloscope Telemetry Deck */
+    #crack-deck {
+      position: fixed; left: 14px; right: 376px; bottom: 14px;
+      background: rgba(6, 12, 24, 0.90);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(105, 195, 255, 0.30);
+      border-radius: 12px; padding: 10px 13px 11px;
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.72);
+      z-index: 20; transition: right 0.18s ease;
+    }
+    body.wide-rack #crack-deck { right: 518px; }
+    body.rack-closed #crack-deck { right: 14px !important; }
+
+    .deck-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 8px; margin-bottom: 8px;
+      border-bottom: 1px solid rgba(95, 170, 250, 0.18);
+    }
+    .d-stat { display: flex; flex-direction: column; min-width: 68px; }
+    .d-lbl { font-size: 8.5px; color: #6e90b8; text-transform: uppercase; letter-spacing: 0.06em; }
+    .d-val { font-size: 12.5px; font-weight: 700; color: #eaf5ff; margin-top: 1px; white-space: nowrap; }
+    .d-val.warp { color: #ffd166; font-size: 13.5px; }
+    .d-val.cyan { color: #7ef9ff; }
+    .d-val.green { color: #5dffb6; }
+    .d-val.pink { color: #ff7597; }
+
+    .warp-cap-box {
+      display: flex; flex-direction: column; min-width: 132px;
+      background: rgba(14, 28, 52, 0.72);
+      border: 1px solid rgba(100, 175, 255, 0.22);
+      border-radius: 6px; padding: 3px 7px 5px;
+    }
+    .warp-cap-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9px; color: #9dc2e8; margin-bottom: 2px;
+    }
+
+    .deck-graphs {
+      display: grid; grid-template-columns: 55fr 45fr; gap: 10px;
+    }
+    .graph-pane {
+      background: rgba(4, 9, 19, 0.88);
+      border: 1px solid rgba(90, 165, 245, 0.20);
+      border-radius: 8px; padding: 5px 8px 6px;
+      min-width: 0;
+    }
+    .graph-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9px; color: #8cb4de; margin-bottom: 4px;
+    }
+    .legend { display: flex; gap: 8px; font-size: 8.5px; font-weight: 600; }
+    .lg-act { color: #6ee7ff; }
+    .lg-hnt { color: #ff6b8b; }
+    .lg-rad { color: #5dffb2; }
+    .deck-canvas { width: 100%; height: 84px; display: block; border-radius: 4px; }
+
+    #hud-hint {
+      position: fixed; left: 16px; bottom: 14px;
+      background: rgba(6, 12, 24, 0.68); backdrop-filter: blur(8px);
+      border: 1px solid rgba(95, 170, 245, 0.20);
+      border-radius: 8px; padding: 6px 11px;
+      font-size: 10.5px; color: #95b8de; pointer-events: none; z-index: 15;
+    }
+    #boot-banner {
+      position: fixed; left: 16px; top: 14px;
+      background: rgba(8, 16, 32, 0.78); border: 1px solid rgba(100, 185, 255, 0.25);
+      border-radius: 8px; padding: 6px 11px; font-size: 11px; color: #8ce4ff; z-index: 15;
+    }
+    #biopsy-toast {
+      position: fixed; left: 16px; top: 14px;
+      background: rgba(8, 22, 38, 0.90); backdrop-filter: blur(10px);
+      border: 1px solid rgba(93, 255, 182, 0.55);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      border-radius: 8px; padding: 7px 13px; font-size: 11px; font-weight: 600;
+      color: #d8fff0; pointer-events: none; z-index: 25;
+      transition: opacity 0.22s ease;
+    }
+    #biopsy-toast.warn {
+      border-color: rgba(255, 198, 92, 0.60);
+      color: #ffe9b8;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+  <div id="boot-banner">Initializing 64³ WebGPU Conserved Flow-Lenia...</div>
+  <div id="biopsy-toast" class="hidden"></div>
+
+  <div id="crack-watermark" class="hidden">
+    <div class="cw-tag">⚡ Crackmode Headless GPU Warp</div>
+    <div class="cw-speed" id="cw-sps">0.0 steps/s</div>
+    <div class="cw-mult" id="cw-mult">1.0× Realtime • 3D Raymarcher Bypassed</div>
+    <div class="cw-sub">Press [C] or click [👁 EXIT CRACKMODE] to ignite 3D volumetric microscope</div>
+  </div>
+
+  <div id="rack">
+    <div class="title-row">
+      <span class="brand">WAVE_LENIA</span>
+      <span class="sub" id="rack-sub">64³ • Pure 3D Flow-Lenia</span>
+    </div>
+
+    <div class="telem-grid">
+      <div class="t-cell"><span class="t-lbl" id="lbl-rate">Render</span><span class="t-val cyan" id="t-fps">-- FPS</span></div>
+      <div class="t-cell"><span class="t-lbl">Mass</span><span class="t-val" id="t-mass">--</span></div>
+      <div class="t-cell"><span class="t-lbl">Drift</span><span class="t-val ok" id="t-drift">0.000%</span></div>
+      <div class="t-cell"><span class="t-lbl">Active</span><span class="t-val" id="t-act">0.0k</span></div>
+    </div>
+
+    <div class="rgb-box hidden" id="rgb-box">
+      <div class="rgb-row">
+        <span class="c-r" id="t-mr">R Husk: --</span>
+        <span class="c-g" id="t-mg">G Muscle: --</span>
+        <span class="c-b" id="t-mb">B Core: --</span>
+      </div>
+      <div class="rgb-bar">
+        <div id="bar-r"></div>
+        <div id="bar-g"></div>
+        <div id="bar-b"></div>
+      </div>
+    </div>
+
+    <div class="spec-box hidden" id="spec-box">
+      <div class="spec-hdr">
+        <span>3D |FFT(k)| Species Barcode</span>
+        <span>k = 1..31</span>
+      </div>
+      <canvas id="spec-canvas" width="310" height="42"></canvas>
+    </div>
+
+    <div class="btn-row">
+      <button class="pure" id="btn-calm">🌱 PURE</button>
+      <button class="neuro" id="btn-neuro">🧠 NEURO</button>
+      <button class="bass" id="btn-bass">🔊 BASS</button>
+      <button id="btn-fission">🧬 FISSION</button>
+      <button class="vamp" id="btn-schlorp">🩸 SCHLORP</button>
+      <button class="spark" id="btn-spark">⚡ SPARK</button>
+    </div>
+    <div class="btn-row-2">
+      <button id="btn-pod">➕ DROP MUTANT POD</button>
+      <button id="btn-reset">↺ RESET OCEAN</button>
+    </div>
+    <div class="btn-row-4">
+      <button id="btn-pause" title="Pause / Resume simulation [Space]">⏸ PAUSE</button>
+      <button id="btn-step" title="Advance 1 exact simulation step [S]">⏭ STEP</button>
+      <button id="btn-mark" title="Bookmark 3D GPU state + evolved brains in 0.1ms [M]">📌 MARK</button>
+      <button id="btn-revert" disabled title="Click 📌 MARK first to save a GPU state bookmark [B]">⏪ REVERT</button>
+    </div>
+    <div class="crack-row">
+      <button id="btn-crack">⚡ ENTER CRACKMODE (WARP) [C]</button>
+      <button id="btn-deck" title="Toggle Evolutionary Telemetry Deck [D]">📊 DECK</button>
+    </div>
+
+    <div class="sec-hdr">3D Flow-Lenia (Core)</div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Growth Sweet-Spot (μ)</span><span class="ctrl-val" id="v-1" title="Click to type any value">0.165</span></div>
+      <input type="range" id="s-1" min="0.005" max="1.200" step="0.005" value="0.165" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Growth Bandwidth (σ)</span><span class="ctrl-val" id="v-2" title="Click to type any value">0.044</span></div>
+      <input type="range" id="s-2" min="0.003" max="0.400" step="0.002" value="0.044" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Sensor Ring Radius (R)</span><span class="ctrl-val" id="v-3" title="Click to type any value">7.4</span></div>
+      <input type="range" id="s-3" min="2.0" max="32.0" step="0.2" value="7.4" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>3D Chiral Cilia Spin</span><span class="ctrl-val" id="v-4" title="Click to type any value">0.42</span></div>
+      <input type="range" id="s-4" min="-4.00" max="4.00" step="0.05" value="0.42" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Membrane Pressure</span><span class="ctrl-val" id="v-5" title="Click to type any value">1.25</span></div>
+      <input type="range" id="s-5" min="0.00" max="8.00" step="0.05" value="1.25" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Darwinian Mutation Rate</span><span class="ctrl-val" id="v-6" title="Click to type any value">0.08</span></div>
+      <input type="range" id="s-6" min="0.00" max="3.00" step="0.02" value="0.08" title="Double-click to reset default">
+    </div>
+
+    <!-- Collapsible Module 0: SE(3) Steerable 3D CNN (12 -> 16 -> 4) -->
+    <div class="mod-card" id="card-neuro">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-neuro">
+          <span>🧠 Steerable 3D CNN</span>
+        </span>
+        <span class="mod-badge" id="badge-neuro">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-neuro">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Neural Authority (Mix)</span><span class="ctrl-val" id="v-43" title="Click to type any value">0.85</span></div>
+          <input type="range" id="s-43" min="0.00" max="1.00" step="0.02" value="0.85" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Steerable Conv3D Gain</span><span class="ctrl-val" id="v-58" title="Click to type any value (0.00 = pure isotropic MLP)">1.00</span></div>
+          <input type="range" id="s-58" min="0.00" max="2.50" step="0.05" value="1.00" title="Scales oriented l=1 Sobel (head/tail & flank) + l=2 Gabor quadrupole + 3D DoG Laplacian filters; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Neuroevolution Rate</span><span class="ctrl-val" id="v-59" title="Click to type any value (0.00 = freeze evolved brains)">1.00</span></div>
+          <input type="range" id="s-59" min="0.00" max="2.50" step="0.05" value="1.00" title="Live microbial CNN crossover & synaptic mutation when extinct species re-bud; 0.00 freezes brains">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Plasticity & Pain Reflex (ΔG)</span><span class="ctrl-val" id="v-60" title="Click to type any value (0.00 = zero working memory)">0.85</span></div>
+          <input type="range" id="s-60" min="0.00" max="2.50" step="0.05" value="0.85" title="Advected f16 comfort memory feeding recurrent 3D CNN + dopamine pursuit & Paramecium pain recoil">
+        </div>
+        <div class="ctrl" style="margin-top:6px;">
+          <select id="neuro-act-sel">
+            <option value="0" selected>Activation: tanh (Smooth Bio CNN)</option>
+            <option value="1">Activation: sin (SIREN Multi-Ring)</option>
+            <option value="2">Activation: gauss (16-Peak RBF)</option>
+          </select>
+        </div>
+        <div class="ctrl" style="margin-top:6px;">
+          <select id="neuro-mode-sel">
+            <option value="0" selected>Brains: 8-Lineage Gladiator Arena</option>
+            <option value="1">Brains: Single Shared Network</option>
+          </select>
+        </div>
+        <div class="seed-row">
+          <span style="font-size:10px;color:#b9d4f2;">Seed #<span class="ctrl-val" id="v-45" title="Click to type any seed integer" style="margin-left:3px;">1337</span> <span id="neuro-gen" style="color:#5dffb6;font-weight:700;margin-left:5px;">• Gen 0</span></span>
+          <button id="btn-roll-seed" type="button">🎲 ROLL SEED</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 1: RGB Organs & Symbiogenesis -->
+    <div class="mod-card" id="card-rgb">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-rgb">
+          <span>RGB Organs & Symbiogenesis</span>
+        </span>
+        <span class="mod-badge" id="badge-rgb">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-rgb">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>RGB Organ Differentiation</span><span class="ctrl-val" id="v-16" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-16" min="-2.50" max="4.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Schlorp & Symbiosis Drive</span><span class="ctrl-val" id="v-17" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-17" min="-1.50" max="5.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Hollow Corpse Whale-Fall</span><span class="ctrl-val" id="v-19" title="Click to type any value">0.65</span></div>
+          <input type="range" id="s-19" min="-2.00" max="4.00" step="0.05" value="0.65" title="Double-click to reset default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 2: Bio-Electric Wave Brain -->
+    <div class="mod-card" id="card-elec">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-elec">
+          <span>Bio-Electric Wave Brain</span>
+        </span>
+        <span class="mod-badge" id="badge-elec">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-elec">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Electric Brain Gain (Φ)</span><span class="ctrl-val" id="v-20" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-20" min="-2.00" max="4.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Peristaltic Muscle Wave (Ψ)</span><span class="ctrl-val" id="v-21" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-21" min="-2.50" max="4.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Pacemaker Frequency</span><span class="ctrl-val" id="v-22" title="Click to type any value">0.65</span></div>
+          <input type="range" id="s-22" min="0.00" max="3.00" step="0.05" value="0.65" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Eel Spark Breakdown</span><span class="ctrl-val" id="v-23" title="Click to type any value">0.85</span></div>
+          <input type="range" id="s-23" min="0.00" max="4.00" step="0.05" value="0.85" title="Double-click to reset default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 3: 3D FFT Spectral Equalizer -->
+    <div class="mod-card" id="card-fft">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-fft">
+          <span>3D FFT Spectral Equalizer</span>
+        </span>
+        <span class="mod-badge" id="badge-fft">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-fft">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Spectral 3D FFT Mix</span><span class="ctrl-val" id="v-7" title="Click to type any value">0.45</span></div>
+          <input type="range" id="s-7" min="-1.00" max="2.50" step="0.05" value="0.45" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Bass Gain (Low-k Leviathan)</span><span class="ctrl-val" id="v-8" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-8" min="-2.50" max="6.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Mid Gain (Organ-k Rings)</span><span class="ctrl-val" id="v-9" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-9" min="-2.50" max="6.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Treble Gain (High-k Spores)</span><span class="ctrl-val" id="v-10" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-10" min="-2.50" max="6.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Cymatic Standing Shell (k)</span><span class="ctrl-val" id="v-11" title="Click to type any value">9.0</span></div>
+          <input type="range" id="s-11" min="0.5" max="31.5" step="0.5" value="9.0" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Cymatic Wave Drive</span><span class="ctrl-val" id="v-12" title="Click to type any value">0.00</span></div>
+          <input type="range" id="s-12" min="-3.00" max="4.00" step="0.05" value="0.00" title="Double-click to reset default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 4: Photonic Light & Volumetric Shadows -->
+    <div class="mod-card" id="card-light">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-light">
+          <span>☀️ Photonic Light & Shadows</span>
+        </span>
+        <span class="mod-badge" id="badge-light">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-light">
+        <div class="ctrl" style="margin-top:2px;margin-bottom:7px;">
+          <select id="light-rig-sel">
+            <option value="0" selected>Rig: Overhead Solar Canopy</option>
+            <option value="1">Rig: Orbiting Day / Night Sun</option>
+            <option value="2">Rig: Abyssal Twin Oases (2 Lamps)</option>
+            <option value="3">Rig: Cursor 3D Optical Lamp</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Light Intensity</span><span class="ctrl-val" id="v-49" title="Click to type any value">1.35</span></div>
+          <input type="range" id="s-49" min="0.00" max="4.00" step="0.05" value="1.35" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Volumetric Shadow Density</span><span class="ctrl-val" id="v-50" title="Click to type any value">1.25</span></div>
+          <input type="range" id="s-50" min="0.00" max="4.00" step="0.05" value="1.25" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Tyndall God-Rays</span><span class="ctrl-val" id="v-51" title="Click to type any value">0.55</span></div>
+          <input type="range" id="s-51" min="0.00" max="2.50" step="0.05" value="0.55" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Ambient Dark-Water Floor</span><span class="ctrl-val" id="v-52" title="Click to type any value">0.14</span></div>
+          <input type="range" id="s-52" min="0.00" max="1.00" step="0.02" value="0.14" title="Double-click to reset default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 5: Solar Metabolism & Neural Phototaxis -->
+    <div class="mod-card" id="card-meta">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-meta">
+          <span>🌿 Solar Metabolism</span>
+        </span>
+        <span class="mod-badge" id="badge-meta">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-meta">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Photosynthesis Gain</span><span class="ctrl-val" id="v-55" title="Click to type any value">1.15</span></div>
+          <input type="range" id="s-55" min="0.00" max="4.00" step="0.05" value="1.15" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Shadow Hunger & Snow</span><span class="ctrl-val" id="v-56" title="Click to type any value">0.55</span></div>
+          <input type="range" id="s-56" min="0.00" max="3.00" step="0.05" value="0.55" title="Double-click to reset default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Phototaxis (Light Steer)</span><span class="ctrl-val" id="v-57" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-57" min="-3.00" max="4.00" step="0.05" value="1.00" title="Double-click to reset default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 6: 3D Chemotaxis & Stigmergy (64³ Pheromones + Metabolic Acid) -->
+    <div class="mod-card" id="card-chem">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-chem" autocomplete="off">
+          <span>🧪 3D Chemotaxis &amp; Stigmergy</span>
+        </span>
+        <span class="mod-badge" id="badge-chem">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-chem">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Pheromone Secretion</span><span class="ctrl-val" id="v-68" title="Click to type any value">1.15</span></div>
+          <input type="range" id="s-68" min="0.00" max="4.00" step="0.05" value="1.15" title="Species scent trail &amp; pain squid-ink secretion rate; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>3D Diffusion Rate</span><span class="ctrl-val" id="v-69" title="Click to type any value">0.85</span></div>
+          <input type="range" id="s-69" min="0.00" max="2.50" step="0.05" value="0.85" title="18-neighbor O(k^4) isotropic 3D diffusion speed; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Evaporation / Decay</span><span class="ctrl-val" id="v-70" title="Click to type any value">0.60</span></div>
+          <input type="range" id="s-70" min="0.05" max="3.00" step="0.05" value="0.60" title="Exponential decay rate of trails &amp; metabolic exhaust; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Chemotaxis Trail Drive</span><span class="ctrl-val" id="v-71" title="Click to type any value">1.25</span></div>
+          <input type="range" id="s-71" min="-3.00" max="4.00" step="0.05" value="1.25" title="Kin highway attraction &amp; predator bloodhound scent tracking; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Waste / Acid Repulsion (pH)</span><span class="ctrl-val" id="v-72" title="Click to type any value">0.75</span></div>
+          <input type="range" id="s-72" min="0.00" max="3.00" step="0.05" value="0.75" title="Metabolic exhaust fatigue &amp; self-avoiding repulsion so stagnant puddles migrate; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Bioluminescent Trail Haze</span><span class="ctrl-val" id="v-73" title="Click to type any value (0.00 = invisible scent)">0.65</span></div>
+          <input type="range" id="s-73" min="0.00" max="2.50" step="0.05" value="0.65" title="Open-water volumetric glow of 3D pheromone ribbons &amp; acid plumes; 0.00 skips render taps">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 6B: Cut-Cell FVM Ocean Currents & Hydrothermal Vents -->
+    <div class="mod-card" id="card-fvm">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-fvm" autocomplete="off">
+          <span>🌊 FVM Ocean Currents &amp; Vents</span>
+        </span>
+        <span class="mod-badge" id="badge-fvm">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-fvm">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Swimmer Wake Thrust</span><span class="ctrl-val" id="v-80" title="Click to type any value">1.25</span></div>
+          <input type="range" id="s-80" min="0.00" max="4.00" step="0.05" value="1.25" title="2-way reaction impulse shed into ocean water behind swimming Lenia muscles; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Vorticity Confinement</span><span class="ctrl-val" id="v-83" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-83" min="0.00" max="3.00" step="0.05" value="1.00" title="Preserves crisp 3D vortex rings &amp; reef cave eddies across the tank; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Hydrothermal Vent Plumes</span><span class="ctrl-val" id="v-82" title="Click to type any value">1.10</span></div>
+          <input type="range" id="s-82" min="-2.00" max="4.00" step="0.05" value="1.10" title="Rayleigh-Benard buoyant updrafts rising from reef bases &amp; vent chimneys; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Current Drift / Drag</span><span class="ctrl-val" id="v-84" title="Click to type any value">0.85</span></div>
+          <input type="range" id="s-84" min="0.00" max="3.00" step="0.05" value="0.85" title="Couples 3D ocean currents &amp; cave jets back onto tissue advection &amp; heading; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Water Viscosity</span><span class="ctrl-val" id="v-81" title="Click to type any value">0.35</span></div>
+          <input type="range" id="s-81" min="0.00" max="2.00" step="0.05" value="0.35" title="Momentum diffusion &amp; viscous damping of tank water; double-click to reset">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Marine-Snow Wake Shimmer</span><span class="ctrl-val" id="v-85" title="Click to type any value (0.00 = crystal-clear invisible water)">0.75</span></div>
+          <input type="range" id="s-85" min="0.00" max="2.50" step="0.05" value="0.75" title="Advected 3D darkfield micro-plankton specks &amp; cyan/amber plume shimmer; 0.00 skips render taps">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Module 7: Live JIT Custom WGSL Law Cartridge -->
+    <div class="mod-card" id="card-wgsl">
+      <label class="mod-hdr">
+        <span class="mod-hdr-left">
+          <input type="checkbox" id="mod-wgsl" autocomplete="off">
+          <span>&lt;/&gt; Custom WGSL Law (JIT)</span>
+        </span>
+        <span class="mod-badge" id="badge-wgsl">OFF</span>
+      </label>
+      <div class="mod-body hidden" id="body-wgsl">
+        <div class="wgsl-top-row">
+          <select id="wgsl-preset-sel" autocomplete="off" title="Built-in WGSL physics & ecology cartridges (hot-swaps live!)">
+            <option value="0" selected>⚔️ 3-Faction Rock-Paper-Scissors Boids</option>
+            <option value="1">🦎 Tough-Skinned Discrete Critters</option>
+            <option value="2">🌪️ 3D Cyclone &amp; Updraft Chimney</option>
+            <option value="3">🪐 Binary Star Gravity &amp; Accretion Rings</option>
+            <option value="4">🧭 3D Physarum Slime-Mold Highway Web</option>
+            <option value="5">🦑 Pheromone Squid-Ink &amp; Bloodhound Pack</option>
+            <option value="6">🌊 Vortex Surfers &amp; Vent Thermals</option>
+          </select>
+          <button id="btn-wgsl-wide" type="button" title="Toggle wider 490px code editor rack">⤢ WIDE</button>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>Custom Law Gain</span><span class="ctrl-val" id="v-61" title="Click to type any value">1.00</span></div>
+          <input type="range" id="s-61" min="0.00" max="3.00" step="0.05" value="1.00" title="Master gain on LawOut(force, steer, emit); double-click to reset">
+        </div>
+        <textarea id="wgsl-ed" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        <button id="btn-wgsl-compile" type="button">⚡ COMPILE &amp; HOT-SWAP [Ctrl+Enter]</button>
+        <div id="wgsl-status">Ready • LawCtx → LawOut (0.000% mass drift)</div>
+        <div class="wgsl-param-hdr">Live @param Uniforms (ctx.p.xyzw)</div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span id="lbl-62">Hunt Prey (p.x)</span><span class="ctrl-val" id="v-62" title="Click to type any value">1.65</span></div>
+          <input type="range" id="s-62" min="0.00" max="4.00" step="0.05" value="1.65" title="Double-click to reset cartridge default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span id="lbl-63">Flee Predator (p.y)</span><span class="ctrl-val" id="v-63" title="Click to type any value">1.85</span></div>
+          <input type="range" id="s-63" min="0.00" max="4.00" step="0.05" value="1.85" title="Double-click to reset cartridge default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span id="lbl-64">Boid Separate (p.z)</span><span class="ctrl-val" id="v-64" title="Click to type any value">1.20</span></div>
+          <input type="range" id="s-64" min="0.00" max="4.00" step="0.05" value="1.20" title="Double-click to reset cartridge default">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span id="lbl-65">Flock Cruise (p.w)</span><span class="ctrl-val" id="v-65" title="Click to type any value">0.55</span></div>
+          <input type="range" id="s-65" min="0.00" max="2.50" step="0.05" value="0.55" title="Double-click to reset cartridge default">
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Inspector/Drawer: Spawner & Ocean Init -->
+    <div class="mod-card" id="card-spawner">
+      <div class="mod-hdr" id="hdr-spawner">
+        <div class="mod-hdr-left">
+          <span id="chev-spawner" style="font-size:10px;color:#7ce8ff;">▸</span>
+          <span>🧬 Spawner & Ocean Init</span>
+        </div>
+        <span class="mod-badge" id="badge-spawner">RING</span>
+      </div>
+      <div class="mod-body hidden" id="body-spawner">
+        <div class="ctrl" style="margin-top:2px;">
+          <select id="init-sel" title="Changes ocean seeder and immediately resets tank">
+            <option value="0" selected>Init: Ecosystem Ring (Default)</option>
+            <option value="1">Init: Sterile Empty Tank (0 Pods)</option>
+            <option value="2">Init: 1v1 Arena Duel</option>
+            <option value="3">Init: Primordial Soup</option>
+          </select>
+        </div>
+        <div class="ctrl" style="margin-top:6px;">
+          <select id="spawn-mode-sel" title="Applies to RMB 3D click, Drop Pod, and Spawn (X,Y,Z)">
+            <option value="0" selected>Brush: Random Mutant Pod</option>
+            <option value="1">Brush: Custom Entity Designer</option>
+          </select>
+        </div>
+
+        <div id="custom-pod-box" class="hidden" style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(95,170,250,0.14);">
+          <div class="ctrl" style="margin-bottom:6px;">
+            <select id="spawn-shape">
+              <option value="0" selected>Shape: Onion Swimmer</option>
+              <option value="1">Shape: 3D Vortex Torus (Donut)</option>
+              <option value="2">Shape: Isotropic Spore (Pearl)</option>
+              <option value="3">Shape: Figure-8 Pretzel</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Pod Sweet-Spot (μ)</span><span class="ctrl-val" id="v-35" title="Click to type any value">0.165</span></div>
+            <input type="range" id="s-35" min="0.02" max="0.85" step="0.005" value="0.165" title="Double-click to reset default">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Pod Kernel Radius (R)</span><span class="ctrl-val" id="v-36" title="Click to type any value">7.4</span></div>
+            <input type="range" id="s-36" min="2.0" max="26.0" step="0.2" value="7.4" title="Double-click to reset default">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span><span class="hue-swatch" id="hue-swatch"></span>Lineage Hue (gene.z)</span><span class="ctrl-val" id="v-37" title="Click to type any value">0.14</span></div>
+            <input type="range" id="s-37" min="0.00" max="1.00" step="0.01" value="0.14" title="Double-click to reset default">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span>Trophic Diet / Hunter</span><span class="ctrl-val" id="v-38" title="Click to type any value">0.20</span></div>
+            <input type="range" id="s-38" min="0.00" max="1.00" step="0.01" value="0.20" title="Double-click to reset default">
+          </div>
+        </div>
+
+        <div class="xyz-grid">
+          <div class="ctrl" style="margin-bottom:2px;">
+            <div class="ctrl-top"><span>X %</span><span class="ctrl-val" id="v-39" title="Click to type %">50</span></div>
+            <input type="range" id="s-39" min="5" max="95" step="1" value="50" title="Double-click to reset 50%">
+          </div>
+          <div class="ctrl" style="margin-bottom:2px;">
+            <div class="ctrl-top"><span>Y %</span><span class="ctrl-val" id="v-40" title="Click to type %">50</span></div>
+            <input type="range" id="s-40" min="5" max="95" step="1" value="50" title="Double-click to reset 50%">
+          </div>
+          <div class="ctrl" style="margin-bottom:2px;">
+            <div class="ctrl-top"><span>Z %</span><span class="ctrl-val" id="v-41" title="Click to type %">50</span></div>
+            <input type="range" id="s-41" min="5" max="95" step="1" value="50" title="Double-click to reset 50%">
+          </div>
+        </div>
+        <button id="btn-spawn-xyz">🎯 SPAWN ENTITY AT (X, Y, Z)</button>
+      </div>
+    </div>
+
+    <div class="sec-hdr">Environment &amp; Microscope</div>
+
+    <div class="btn-row-2" style="margin-bottom:7px;">
+      <button id="btn-spin" class="active" title="Toggle gentle 3D turntable orbit [O]">↻ AUTO-ORBIT: ON</button>
+      <button id="btn-center" title="Re-center 3D microscope target &amp; zoom [R]">⌖ CENTER CAM [R]</button>
+    </div>
+
+    <div class="ctrl" style="margin-bottom:6px;">
+      <div class="ctrl-top"><span>🔬 MRI Cutaway Slice</span><span class="ctrl-val" id="v-76" title="Click to type slice depth (0.00 = uncut)">0.00</span></div>
+      <input type="range" id="s-76" min="0.00" max="0.92" step="0.01" value="0.00" title="Confocal cutaway slicer into living 3D organs; double-click to reset 0.00">
+    </div>
+    <div class="ctrl" style="margin-bottom:8px;">
+      <select id="mri-plane-sel" title="Orientation of Confocal MRI Cutaway plane">
+        <option value="0" selected>Cut: Camera Confocal Lens</option>
+        <option value="1">Cut: Horizontal Y (Top-Down)</option>
+        <option value="2">Cut: Sagittal X</option>
+        <option value="3">Cut: Coronal Z</option>
+      </select>
+    </div>
+
+    <div class="ctrl" style="margin-bottom:8px;">
+      <select id="arena-sel">
+        <option value="64" selected>Arena: 64³ Petri Dish (Sparse • 0.26M vox)</option>
+        <option value="128">Arena: 128³ Reef Tank (Sparse • 2.1M vox)</option>
+        <option value="256" id="opt-256">Arena: 256³ Leviathan Ocean (Sparse • 16.8M vox)</option>
+        <option value="512" id="opt-512">Arena: 512³ Abyssal Trench (Sparse • 134M vox)</option>
+        <option value="1024" id="opt-1024">Arena: 1024³ Planetary Ocean (Sparse • 1.07B vox)</option>
+      </select>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Time Step (dt)</span><span class="ctrl-val" id="v-0" title="Click to type any value">0.42</span></div>
+      <input type="range" id="s-0" min="0.01" max="1.50" step="0.02" value="0.42" title="Double-click to reset default">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-top"><span>Sim Substeps / Frame</span><span class="ctrl-val" id="v-14" title="Click to type any value">1</span></div>
+      <input type="range" id="s-14" min="1" max="16" step="1" value="1" title="Double-click to reset default">
+    </div>
+    <div class="ctrl" style="margin-top:6px;">
+      <select id="wall-sel">
+        <option value="1" selected>Walls: Glass Aquarium (Curved Bounce)</option>
+        <option value="0">Walls: Periodic Torus (Infinite Wrap)</option>
+      </select>
+    </div>
+    <div class="ctrl" style="margin-top:6px;">
+      <select id="reef-sel">
+        <option value="1" selected>Reef: Volcanic Basalt Torus Arch</option>
+        <option value="2">Reef: Hydrothermal Coral Spires</option>
+        <option value="3">Reef: Porous Cut-Cell Coral Labyrinth</option>
+        <option value="0">Reef: Open Abyss (No Rock)</option>
+      </select>
+    </div>
+    <div class="ctrl" style="margin-top:6px;">
+      <select id="bg-sel">
+        <option value="0" selected>Backdrop: Darkfield Lab (Default)</option>
+        <option value="1">Backdrop: 100× Wet-Slide Ocean Bokeh</option>
+        <option value="2">Backdrop: Deep Space Starfield</option>
+        <option value="3">Backdrop: Pure OLED Void (#000)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Bottom Crackmode Cyber-Oscilloscope Evolutionary Telemetry Deck -->
+  <div id="crack-deck" class="hidden">
+    <div class="deck-strip">
+      <div class="d-stat">
+        <span class="d-lbl">Warp Speed</span>
+        <span class="d-val warp" id="d-sps">-- steps/s</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Step / Epoch</span>
+        <span class="d-val cyan" id="d-step">0</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">GPU Batch</span>
+        <span class="d-val" id="d-batch">1 st / -- ms</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Evolved μ</span>
+        <span class="d-val" id="d-mu">0.165</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Evolved R</span>
+        <span class="d-val green" id="d-rad">7.4 vox</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Peak ρ</span>
+        <span class="d-val" id="d-rho">0.00</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Hunters</span>
+        <span class="d-val pink" id="d-hunt">0.0%</span>
+      </div>
+      <div class="d-stat">
+        <span class="d-lbl">Diversity</span>
+        <span class="d-val cyan" id="d-div">0.00 bits</span>
+      </div>
+      <div class="warp-cap-box">
+        <div class="warp-cap-top">
+          <span>WARP CAP</span>
+          <span class="ctrl-val" id="v-28" title="Click to type any batch ceiling (up to 1024)">256</span>
+        </div>
+        <input type="range" id="s-28" min="1" max="512" step="1" value="256" title="Double-click to reset Auto-Max (256)">
+      </div>
+    </div>
+
+    <div class="deck-graphs">
+      <div class="graph-pane">
+        <div class="graph-hdr">
+          <span>8-Lineage Evolutionary Muller Streamgraph (gene.z)</span>
+          <span id="d-dom">8 niches</span>
+        </div>
+        <canvas class="deck-canvas" id="muller-canvas" width="520" height="84"></canvas>
+      </div>
+      <div class="graph-pane">
+        <div class="graph-hdr">
+          <span>Biophysics Oscilloscope</span>
+          <span class="legend">
+            <span class="lg-act">● Active</span>
+            <span class="lg-hnt">● Hunter%</span>
+            <span class="lg-rad">● Radius R</span>
+          </span>
+        </div>
+        <canvas class="deck-canvas" id="scope-canvas" width="420" height="84"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-hint">LMB: Orbit  •  Shift+LMB / MMB: Pan  •  Scroll: Zoom  •  Alt+LMB: DNA Biopsy  •  RMB: Spawn  •  [Space]: Pause  •  [S]: Step  •  [R]: Center  •  [C]: Warp</div>
+
+  <script>
+    // Scrub browser soft-reload (F5) cached form state so modules always boot cleanly unchecked!
+    document.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+    document.querySelectorAll('input[type="range"]').forEach((el) => {
+      const dv = el.getAttribute('value');
+      if (dv !== null) el.value = dv;
+    });
+    document.querySelectorAll('select').forEach((sel) => {
+      const defOpt = sel.querySelector('option[selected]');
+      if (defOpt) sel.value = defOpt.value;
+    });
+
+    const canvas = document.getElementById('canvas');
+    const specCanvas = document.getElementById('spec-canvas');
+    const sctx = specCanvas.getContext('2d');
+    const mullerCanvas = document.getElementById('muller-canvas');
+    const mctx = mullerCanvas.getContext('2d');
+    const scopeCanvas = document.getElementById('scope-canvas');
+    const octx = scopeCanvas.getContext('2d');
+
+    let paused = false;
+    let autoSpin = true;
+    let crackMode = false;
+    let deckPinned = false;
+    let liveGridN = 64;
+    let hasBookmark = false;
+    let bmStep = 0;
+    let liveActiveBricks = 0;
+    let liveBmCap = 8192;
+    let toastTimer = null;
+
+    const pendingParams = new Map();
+
+    // Exact WGSL species_tint_unit((b + 0.5) / 8.0) palette mapped to vivid display hex/rgb
+    const lineageColors = (() => {
+      const cols = [];
+      const ax = 0.52, ay = 0.48, az = 0.58;
+      const bx = 0.48, by = 0.48, bz = 0.42;
+      const dx = 0.52, dy = 0.18, dz = 0.82;
+      for (let k = 0; k < 8; k++) {
+        const s = (k + 0.5) / 8.0;
+        const rx = Math.max(0.02, ax + bx * Math.cos(6.2831853 * (s + dx)));
+        const ry = Math.max(0.02, ay + by * Math.cos(6.2831853 * (s + dy)));
+        const rz = Math.max(0.02, az + bz * Math.cos(6.2831853 * (s + dz)));
+        let px = rx * rx, py = ry * ry, pz = rz * rz;
+        const mx = Math.max(px, py, pz, 1e-4);
+        px = Math.pow(px / mx, 0.72);
+        py = Math.pow(py / mx, 0.72);
+        pz = Math.pow(pz / mx, 0.72);
+        cols.push(`rgb(${Math.round(45 + 205 * px)},${Math.round(45 + 205 * py)},${Math.round(45 + 205 * pz)})`);
+      }
+      return cols;
+    })();
+
+    const HIST_MAX = 260;
+    const histLin  = [];
+    const histAct  = [];
+    const histHunt = [];
+    const histRad  = [];
+    let lastHistStep = -1;
+
+    function clearHistory() {
+      histLin.length  = 0;
+      histAct.length  = 0;
+      histHunt.length = 0;
+      histRad.length  = 0;
+      lastHistStep = -1;
+    }
+
+    function pushParam(id, val) {
+      const num = Number(val);
+      pendingParams.set(id, num);
+      if (window.Module && Module._wl_set_param) {
+        Module._wl_set_param(id, num);
+      }
+    }
+
+    function triggerCmd(cmd) {
+      if (window.Module && Module._wl_trigger_cmd) {
+        Module._wl_trigger_cmd(cmd);
+      }
+    }
+
+    function showToast(msg, isWarn) {
+      const el = document.getElementById('biopsy-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('warn', Boolean(isWarn));
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    // UI Hover, Slider-Drag & Scroll Leak Guard (Param ID 74) + DOM Modifier Sync (Param ID 78)
+    let uiHoverCount = 0;
+    let uiPointerDown = false;
+    function syncUiMouseCapture() {
+      pushParam(74, (uiHoverCount > 0 || uiPointerDown) ? 1.0 : 0.0);
+    }
+    for (const panelId of ['rack', 'crack-deck']) {
+      const panelEl = document.getElementById(panelId);
+      if (!panelEl) continue;
+      panelEl.addEventListener('pointerenter', () => {
+        uiHoverCount++;
+        syncUiMouseCapture();
+      });
+      panelEl.addEventListener('pointerleave', () => {
+        uiHoverCount = Math.max(0, uiHoverCount - 1);
+        syncUiMouseCapture();
+      });
+      panelEl.addEventListener('pointerdown', () => {
+        uiPointerDown = true;
+        syncUiMouseCapture();
+      });
+      panelEl.addEventListener('wheel', (e) => {
+        pushParam(74, 1.0);
+        e.stopPropagation();
+      }, { passive: true });
+    }
+    window.addEventListener('pointerup', () => {
+      if (uiPointerDown) {
+        uiPointerDown = false;
+        syncUiMouseCapture();
+      }
+    }, true);
+    window.addEventListener('pointercancel', () => {
+      if (uiPointerDown) {
+        uiPointerDown = false;
+        syncUiMouseCapture();
+      }
+    }, true);
+
+    function syncModKeys(e) {
+      const mask = (e.shiftKey ? 1 : 0) | (e.altKey ? 2 : 0);
+      pushParam(78, mask);
+    }
+    window.addEventListener('pointerdown', syncModKeys, true);
+    window.addEventListener('pointermove', syncModKeys, true);
+    window.addEventListener('pointerup', syncModKeys, true);
+    window.addEventListener('keydown', syncModKeys, true);
+    window.addEventListener('keyup', syncModKeys, true);
+    window.addEventListener('blur', () => {
+      uiPointerDown = false;
+      uiHoverCount = 0;
+      pushParam(74, 0.0);
+      pushParam(78, 0.0);
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 1) e.preventDefault(); // Prevent Linux/Windows MMB auto-scroll/paste on 3D pan
+    });
+
+    function syncViewport() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(64, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(64, Math.floor(window.innerHeight * dpr));
+      canvas.width = w;
+      canvas.height = h;
+      if (window.Module && Module._wl_resize_canvas) {
+        Module._wl_resize_canvas(w, h);
+      }
+    }
+    window.addEventListener('resize', syncViewport);
+    syncViewport();
+
+    function setParam(id, val, fmtDigits) {
+      const el = document.getElementById('s-' + id);
+      const vl = document.getElementById('v-' + id);
+      if (el) el.value = val;
+      if (vl) vl.textContent = Number(val).toFixed(fmtDigits);
+      pushParam(id, val);
+    }
+
+    const modCfg = {
+      neuro: { param: 42, label: 'Neuro' },
+      rgb:   { param: 24, label: 'RGB' },
+      elec:  { param: 25, label: 'Spark' },
+      fft:   { param: 26, label: 'FFT' },
+      light: { param: 47, label: 'Light' },
+      meta:  { param: 54, label: 'Photo' },
+      chem:  { param: 67, label: 'Chem' },
+      fvm:   { param: 79, label: 'FVM' },
+      wgsl:  { param: 66, label: 'WGSL' }
+    };
+    const modState = { neuro: false, rgb: false, elec: false, fft: false, light: false, meta: false, chem: false, fvm: false, wgsl: false };
+
+    function updateSubtitle() {
+      const tags = [];
+      if (modState.neuro) tags.push('Neuro');
+      if (modState.rgb)   tags.push('RGB');
+      if (modState.elec)  tags.push('Spark');
+      if (modState.fft)   tags.push('FFT');
+      if (modState.light) tags.push('Light');
+      if (modState.meta)  tags.push('Photo');
+      if (modState.chem)  tags.push('Chem');
+      if (modState.fvm)   tags.push('FVM');
+      if (modState.wgsl)  tags.push('WGSL');
+      const gPrefix = liveGridN + '³ • ';
+      const base = tags.length === 0 ? gPrefix + 'Pure 3D Flow-Lenia' : gPrefix + 'Lenia + ' + tags.join(' + ');
+      document.getElementById('rack-sub').textContent = crackMode ? base + ' • WARP' : base;
+    }
+
+    function syncDeckVisibility() {
+      const showDeck = crackMode || deckPinned;
+      document.getElementById('crack-deck').classList.toggle('hidden', !showDeck);
+      document.getElementById('hud-hint').classList.toggle('hidden', showDeck);
+      document.getElementById('btn-deck').classList.toggle('active', showDeck);
+    }
+
+    function setCrackMode(on) {
+      crackMode = Boolean(on);
+      const btn = document.getElementById('btn-crack');
+      btn.classList.toggle('active', crackMode);
+      btn.textContent = crackMode
+        ? '👁 EXIT CRACKMODE — RESUME 3D VIEW [C]'
+        : '⚡ ENTER CRACKMODE (WARP) [C]';
+      document.getElementById('crack-watermark').classList.toggle('hidden', !crackMode);
+      document.getElementById('lbl-rate').textContent = crackMode ? 'Sim Warp' : 'Render';
+      const fpsEl = document.getElementById('t-fps');
+      fpsEl.classList.toggle('amber', crackMode);
+      fpsEl.classList.toggle('cyan', !crackMode);
+      syncDeckVisibility();
+      updateSubtitle();
+      pushParam(27, crackMode ? 1.0 : 0.0);
+    }
+
+    let lastBrainGen = 0;
+    let hasCompiledWgslOnce = false;
+
+    function setMod(which, on) {
+      const flag = Boolean(on);
+      modState[which] = flag;
+      const cb    = document.getElementById('mod-' + which);
+      const card  = document.getElementById('card-' + which);
+      const body  = document.getElementById('body-' + which);
+      const badge = document.getElementById('badge-' + which);
+      if (cb)    cb.checked = flag;
+      if (card)  card.classList.toggle('active', flag);
+      if (body)  body.classList.toggle('hidden', !flag);
+      if (badge) {
+        if (which === 'neuro') {
+          badge.textContent = flag ? (lastBrainGen > 0 ? ('GEN ' + lastBrainGen) : 'ON') : 'OFF';
+        } else if (which === 'wgsl') {
+          badge.textContent = flag ? 'JIT' : 'OFF';
+        } else {
+          badge.textContent = flag ? 'ON' : 'OFF';
+        }
+      }
+      if (which === 'rgb') document.getElementById('rgb-box').classList.toggle('hidden', !flag);
+      if (which === 'fft') document.getElementById('spec-box').classList.toggle('hidden', !flag);
+      if (which === 'meta' && flag && !modState.light) {
+        setMod('light', true);
+      }
+      if (which === 'wgsl' && flag && !hasCompiledWgslOnce && typeof compileAndSwapWgsl === 'function') {
+        compileAndSwapWgsl(document.getElementById('wgsl-ed').value, false);
+      }
+      updateSubtitle();
+      pushParam(modCfg[which].param, flag ? 1.0 : 0.0);
+    }
+
+    for (const which of ['neuro', 'rgb', 'elec', 'fft', 'light', 'meta', 'chem', 'fvm', 'wgsl']) {
+      document.getElementById('mod-' + which).addEventListener('change', (e) => {
+        setMod(which, e.target.checked);
+      });
+    }
+
+    function speciesHueCss(sVal) {
+      const s = ((Number(sVal) % 1.0) + 1.0) % 1.0;
+      const rx = Math.max(0.02, 0.52 + 0.48 * Math.cos(6.2831853 * (s + 0.52)));
+      const ry = Math.max(0.02, 0.48 + 0.48 * Math.cos(6.2831853 * (s + 0.18)));
+      const rz = Math.max(0.02, 0.58 + 0.42 * Math.cos(6.2831853 * (s + 0.82)));
+      let px = rx * rx, py = ry * ry, pz = rz * rz;
+      const mx = Math.max(px, py, pz, 1e-4);
+      px = Math.pow(px / mx, 0.72);
+      py = Math.pow(py / mx, 0.72);
+      pz = Math.pow(pz / mx, 0.72);
+      return `rgb(${Math.round(45 + 205 * px)},${Math.round(45 + 205 * py)},${Math.round(45 + 205 * pz)})`;
+    }
+
+    function updateHueSwatch(val) {
+      const sw = document.getElementById('hue-swatch');
+      if (sw) sw.style.background = speciesHueCss(val);
+    }
+    updateHueSwatch(0.14);
+
+    const sliderDefs = [
+      [0, 2], [1, 3], [2, 3], [3, 1], [4, 2], [5, 2], [6, 2],
+      [7, 2], [8, 2], [9, 2], [10, 2], [11, 1], [12, 2], [14, 0],
+      [16, 2], [17, 2], [19, 2], [20, 2], [21, 2], [22, 2], [23, 2],
+      [28, 0],
+      [35, 3], [36, 1], [37, 2], [38, 2], [39, 0], [40, 0], [41, 0],
+      [43, 2], [58, 2], [59, 2], [60, 2],
+      [49, 2], [50, 2], [51, 2], [52, 2],
+      [55, 2], [56, 2], [57, 2],
+      [61, 2], [62, 2], [63, 2], [64, 2], [65, 2],
+      [68, 2], [69, 2], [70, 2], [71, 2], [72, 2], [73, 2],
+      [76, 2],
+      [80, 2], [81, 2], [82, 2], [83, 2], [84, 2], [85, 2]
+    ];
+    for (const [id, digits] of sliderDefs) {
+      const el = document.getElementById('s-' + id);
+      const vl = document.getElementById('v-' + id);
+      const onChange = (v) => {
+        setParam(id, v, digits);
+        if (id === 37) updateHueSwatch(v);
+      };
+      el.addEventListener('input', () => onChange(parseFloat(el.value)));
+      el.addEventListener('dblclick', () => onChange(parseFloat(el.getAttribute('value'))));
+
+      // Click readout to type literally ANY unbounded float (even past slider min/max!)
+      vl.addEventListener('click', () => {
+        if (vl.querySelector('input')) return;
+        const curText = vl.textContent;
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'val-edit';
+        inp.value = curText;
+        vl.textContent = '';
+        vl.appendChild(inp);
+        inp.focus();
+        inp.select();
+        let committed = false;
+        const commit = () => {
+          if (committed) return;
+          committed = true;
+          const parsed = parseFloat(inp.value);
+          if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
+            if (parsed > parseFloat(el.max)) el.max = String(parsed);
+            if (parsed < parseFloat(el.min)) el.min = String(parsed);
+            onChange(parsed);
+          } else {
+            vl.textContent = curText;
+          }
+        };
+        inp.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') { commit(); }
+          else if (ev.key === 'Escape') { committed = true; vl.textContent = curText; }
+        });
+        inp.addEventListener('blur', commit);
+      });
+    }
+
+    function setBrainSeed(rawSeed) {
+      const seedInt = Math.max(1, Math.min(2147483647, Math.round(Number(rawSeed) || 1337)));
+      document.getElementById('v-45').textContent = String(seedInt);
+      lastBrainGen = 0;
+      const genEl = document.getElementById('neuro-gen');
+      if (genEl) genEl.textContent = '• Gen 0';
+      if (modState.neuro) document.getElementById('badge-neuro').textContent = 'ON';
+      pushParam(45, seedInt);
+    }
+
+    document.getElementById('neuro-act-sel').addEventListener('change', (e) => {
+      pushParam(44, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('neuro-mode-sel').addEventListener('change', (e) => {
+      pushParam(46, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('btn-roll-seed').addEventListener('click', () => {
+      setBrainSeed(Math.floor(1 + Math.random() * 99999));
+    });
+
+    const seedValEl = document.getElementById('v-45');
+    seedValEl.addEventListener('click', () => {
+      if (seedValEl.querySelector('input')) return;
+      const curText = seedValEl.textContent;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'val-edit';
+      inp.value = curText;
+      seedValEl.textContent = '';
+      seedValEl.appendChild(inp);
+      inp.focus();
+      inp.select();
+      let committed = false;
+      const commit = () => {
+        if (committed) return;
+        committed = true;
+        const parsed = parseInt(inp.value, 10);
+        if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
+          setBrainSeed(parsed);
+        } else {
+          seedValEl.textContent = curText;
+        }
+      };
+      inp.addEventListener('keydown', (ev) => {
+        ev.stopPropagation();
+        if (ev.key === 'Enter') { commit(); }
+        else if (ev.key === 'Escape') { committed = true; seedValEl.textContent = curText; }
+      });
+      inp.addEventListener('blur', commit);
+    });
+
+    const initBadges = ['RING', 'EMPTY', 'DUEL', 'SOUP'];
+    let spawnerOpen = false;
+    function syncSpawnerBadge() {
+      const isCustom = document.getElementById('spawn-mode-sel').value === '1';
+      const initIdx  = parseInt(document.getElementById('init-sel').value, 10) || 0;
+      const badge    = document.getElementById('badge-spawner');
+      badge.textContent = isCustom ? (initBadges[initIdx] + '•CUST') : (initBadges[initIdx] || 'RING');
+      document.getElementById('card-spawner').classList.toggle('active', spawnerOpen || isCustom || initIdx !== 0);
+    }
+
+    document.getElementById('hdr-spawner').addEventListener('click', () => {
+      spawnerOpen = !spawnerOpen;
+      document.getElementById('body-spawner').classList.toggle('hidden', !spawnerOpen);
+      document.getElementById('chev-spawner').textContent = spawnerOpen ? '▾' : '▸';
+      syncSpawnerBadge();
+    });
+
+    document.getElementById('init-sel').addEventListener('change', (e) => {
+      const m = parseFloat(e.target.value) || 0;
+      pushParam(32, m);
+      clearHistory();
+      syncSpawnerBadge();
+      triggerCmd(1);
+    });
+
+    document.getElementById('spawn-mode-sel').addEventListener('change', (e) => {
+      const isCust = e.target.value === '1';
+      document.getElementById('custom-pod-box').classList.toggle('hidden', !isCust);
+      pushParam(33, isCust ? 1.0 : 0.0);
+      syncSpawnerBadge();
+    });
+
+    document.getElementById('spawn-shape').addEventListener('change', (e) => {
+      pushParam(34, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('btn-spawn-xyz').addEventListener('click', () => {
+      triggerCmd(3);
+    });
+
+    function setPaused(flag, push = true) {
+      paused = Boolean(flag);
+      const btn = document.getElementById('btn-pause');
+      if (btn) {
+        btn.classList.toggle('paused', paused);
+        btn.textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+      }
+      if (push) pushParam(15, paused ? 1.0 : 0.0);
+    }
+    window.wl_sync_pause = (flag) => setPaused(flag, false);
+
+    function setAutoSpin(flag, push = true) {
+      autoSpin = Boolean(flag);
+      const btn = document.getElementById('btn-spin');
+      if (btn) {
+        btn.classList.toggle('active', autoSpin);
+        btn.textContent = autoSpin ? '↻ AUTO-ORBIT: ON' : '↻ AUTO-ORBIT: OFF';
+      }
+      if (push) pushParam(75, autoSpin ? 1.0 : 0.0);
+    }
+    window.wl_sync_spin = (flag) => setAutoSpin(flag, false);
+
+    function syncBookmarkUi() {
+      const markBtn   = document.getElementById('btn-mark');
+      const revertBtn = document.getElementById('btn-revert');
+      const overCap   = liveActiveBricks > liveBmCap;
+      if (markBtn) {
+        markBtn.disabled = overCap;
+        markBtn.title = overCap
+          ? `Active bricks (${liveActiveBricks.toLocaleString()}) exceed compact bookmark cap (${liveBmCap.toLocaleString()})`
+          : `Bookmark compact 3D Sparse Brick state + FVM + evolved brains in 0.2ms [M]`;
+      }
+      if (revertBtn) {
+        revertBtn.disabled = !hasBookmark;
+        revertBtn.title = hasBookmark
+          ? `Revert to bookmarked Step #${bmStep.toLocaleString()} (defragments brick pool!) [B]`
+          : 'Click 📌 MARK first to save a GPU state bookmark [B]';
+      }
+    }
+    syncBookmarkUi();
+
+    document.getElementById('mri-plane-sel').addEventListener('change', (e) => {
+      pushParam(77, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('arena-sel').addEventListener('change', (e) => {
+      const n = parseInt(e.target.value, 10) || 64;
+      liveGridN = n;
+      hasBookmark = false;
+      bmStep = 0;
+      clearHistory();
+      updateSubtitle();
+      syncBookmarkUi();
+      const autoSub = n >= 1024 ? 4 : (n >= 512 ? 3 : (n >= 256 ? 2 : 1));
+      setParam(14, autoSub, 0);
+      pushParam(29, n);
+      if (n >= 512) {
+        showToast(`🌌 ${n}³ Ocean (${autoSub}× substeps) — Scroll in to inspect pods up close, or hit ⚡ Crackmode!`, false);
+      }
+    });
+
+    document.getElementById('reef-sel').addEventListener('change', (e) => {
+      pushParam(13, parseFloat(e.target.value));
+    });
+
+    document.getElementById('wall-sel').addEventListener('change', (e) => {
+      pushParam(18, parseFloat(e.target.value));
+    });
+
+    document.getElementById('light-rig-sel').addEventListener('change', (e) => {
+      pushParam(48, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('bg-sel').addEventListener('change', (e) => {
+      pushParam(53, parseFloat(e.target.value) || 0.0);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      clearHistory();
+      triggerCmd(1);
+    });
+    document.getElementById('btn-pod').addEventListener('click', () => {
+      triggerCmd(2);
+    });
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      setPaused(!paused, true);
+    });
+    document.getElementById('btn-step').addEventListener('click', () => {
+      setPaused(true, true);
+      triggerCmd(4);
+    });
+    document.getElementById('btn-mark').addEventListener('click', () => {
+      if (liveActiveBricks <= liveBmCap) triggerCmd(5);
+    });
+    document.getElementById('btn-revert').addEventListener('click', () => {
+      if (hasBookmark) {
+        clearHistory();
+        triggerCmd(6);
+      }
+    });
+    document.getElementById('btn-spin').addEventListener('click', () => {
+      setAutoSpin(!autoSpin, true);
+    });
+    document.getElementById('btn-center').addEventListener('click', () => {
+      triggerCmd(7);
+    });
+    document.getElementById('btn-crack').addEventListener('click', () => {
+      setCrackMode(!crackMode);
+    });
+    document.getElementById('btn-deck').addEventListener('click', () => {
+      if (crackMode) return;
+      deckPinned = !deckPinned;
+      syncDeckVisibility();
+    });
+
+    window.wl_on_bookmark = function(mode, step) {
+      hasBookmark = true;
+      bmStep = step || 0;
+      syncBookmarkUi();
+      if (mode === 1) {
+        showToast(`📌 Bookmarked GPU State @ Step #${bmStep.toLocaleString()}`, false);
+      } else if (mode === 2) {
+        clearHistory();
+        showToast(`⏪ Reverted to Step #${bmStep.toLocaleString()} (0.000% drift)`, false);
+      }
+    };
+
+    window.wl_on_biopsy = function(mu, rad, hue, diet, slot) {
+      if (!spawnerOpen) {
+        spawnerOpen = true;
+        document.getElementById('body-spawner').classList.remove('hidden');
+        document.getElementById('chev-spawner').textContent = '▾';
+      }
+      const modeSel = document.getElementById('spawn-mode-sel');
+      if (modeSel) modeSel.value = '1';
+      document.getElementById('custom-pod-box').classList.remove('hidden');
+      pushParam(33, 1.0);
+      setParam(35, mu, 3);
+      setParam(36, rad, 1);
+      setParam(37, hue, 2);
+      setParam(38, diet, 2);
+      updateHueSwatch(hue);
+      syncSpawnerBadge();
+      showToast(`🧬 Sampled Lineage #${slot} • μ=${mu.toFixed(3)} • R=${rad.toFixed(1)} • Diet=${Math.round(diet * 100)}%`, false);
+    };
+
+    window.wl_on_biopsy_miss = function() {
+      showToast('🔬 Biopsy missed — Alt+Click directly on a 3D organism', true);
+    };
+
+    // 🌱 PURE: Occam's-Razor Pure 3D Conserved Flow-Lenia baseline
+    document.getElementById('btn-calm').addEventListener('click', () => {
+      setMod('neuro', false);
+      setMod('rgb', false);
+      setMod('elec', false);
+      setMod('fft', false);
+      setMod('light', false);
+      setMod('meta', false);
+      setMod('chem', false);
+      setMod('fvm', false);
+      setMod('wgsl', false);
+      setParam(1, 0.165, 3);
+      setParam(2, 0.044, 3);
+      setParam(3, 7.4, 1);
+      setParam(4, 0.42, 2);
+      setParam(5, 1.25, 2);
+      setParam(6, 0.08, 2);
+      setParam(58, 1.00, 2);
+      setParam(59, 1.00, 2);
+      setParam(60, 0.85, 2);
+      setParam(61, 1.00, 2);
+    });
+
+    // 🧠 NEURO: SE(3) Steerable Recurrent 3D CNN + Live Microbial Neuroevolution & ΔG Plasticity!
+    document.getElementById('btn-neuro').addEventListener('click', () => {
+      setMod('rgb', false);
+      setMod('elec', false);
+      setMod('fft', false);
+      setMod('neuro', true);
+      setParam(43, 1.00, 2);
+      setParam(58, 1.15, 2);
+      setParam(59, 1.00, 2);
+      setParam(60, 0.90, 2);
+    });
+
+    // 🔊 BASS: Activates 3D FFT Equalizer
+    document.getElementById('btn-bass').addEventListener('click', () => {
+      setMod('fft', true);
+      setParam(7, 0.82, 2);
+      setParam(8, 2.35, 2);
+      setParam(9, 1.15, 2);
+      setParam(10, 0.45, 2);
+      setParam(11, 6.5, 1);
+      setParam(12, 0.58, 2);
+    });
+
+    // 🧬 FISSION: Activates 3D FFT Equalizer for high-k spore fission
+    document.getElementById('btn-fission').addEventListener('click', () => {
+      setMod('fft', true);
+      setParam(7, 0.80, 2);
+      setParam(8, 0.20, 2);
+      setParam(9, 1.35, 2);
+      setParam(10, 2.45, 2);
+      setParam(11, 18.0, 1);
+      setParam(12, 0.42, 2);
+    });
+
+    // 🩸 SCHLORP: Activates RGB Organs & Symbiogenesis
+    document.getElementById('btn-schlorp').addEventListener('click', () => {
+      setMod('rgb', true);
+      setParam(16, 1.25, 2);
+      setParam(17, 1.65, 2);
+      setParam(4, 0.58, 2);
+      setParam(6, 0.14, 2);
+    });
+
+    // ⚡ SPARK: Activates RGB Organs + Bio-Electric Wave Brain
+    document.getElementById('btn-spark').addEventListener('click', () => {
+      setMod('rgb', true);
+      setMod('elec', true);
+      setParam(16, 1.20, 2);
+      setParam(20, 1.85, 2);
+      setParam(21, 1.65, 2);
+      setParam(22, 1.15, 2);
+      setParam(23, 1.95, 2);
+    });
+
+    // =========================================================================
+    // </> Custom WGSL Law (JIT) — 6 Starter Cartridges, @param Parser & Validator
+    // =========================================================================
+    const WGSL_PRESETS = [
+`// @param x: Hunt Prey      | 1.65 | 0.0 | 4.0 | 0.05
+// @param y: Flee Predator  | 1.85 | 0.0 | 4.0 | 0.05
+// @param z: Boid Separate  | 1.20 | 0.0 | 4.0 | 0.05
+// @param w: Flock Cruise   | 0.55 | 0.0 | 2.5 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let f     = ctx.lineage % 3u;
+  let g_far = sense_grad(ctx, 13.0, 3.0);
+  let g_mid = sense_grad(ctx, 4.5,  1.5);
+
+  var my_g = g_far[0]; var prey_g = g_far[1]; var pred_g = g_far[2];
+  if (f == 1u) { my_g = g_far[1]; prey_g = g_far[2]; pred_g = g_far[0]; }
+  if (f == 2u) { my_g = g_far[2]; prey_g = g_far[0]; pred_g = g_far[1]; }
+
+  let crowd = g_mid[0] + g_mid[1] + g_mid[2];
+  let steer = prey_g * (ctx.p.x * 4.2) - pred_g * (ctx.p.y * 4.6)
+            + my_g * 1.15 - crowd * (ctx.p.z * 2.8);
+  let force = ctx.heading * ctx.p.w - crowd * (ctx.p.z * 1.4);
+  return force_and_steer(force, steer);
+}`,
+`// @param x: Skin Repulsion | 1.75 | 0.0 | 4.0 | 0.05
+// @param y: Mitosis Pinch  | 1.10 | 0.0 | 3.0 | 0.05
+// @param z: Wiggle Swim    | 0.80 | 0.0 | 3.0 | 0.05
+// @param w: Core Cohesion  | 0.90 | 0.0 | 3.0 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let g_halo   = sense_grad(ctx, 8.5, 2.5);
+  let g_core   = sense_grad(ctx, 2.5, 0.5);
+  let halo_m   = g_halo[0] + g_halo[1] + g_halo[2];
+  let core_m   = g_core[0] + g_core[1] + g_core[2];
+  let near_occ = sense_rgb(ctx.uvw, 2.4).w;
+  let overfed  = smoothstep(0.26, 0.52, near_occ);
+  let side     = normalize(cross(ctx.heading, vec3<f32>(0.0, 1.0, 0.15)) + vec3<f32>(1e-4));
+  let slither  = side * (sin(ctx.time * 5.5 + ctx.gene.z * 6.283) * ctx.p.z);
+  let cleave   = ctx.heading * (sign(dot(core_m, ctx.heading)) * overfed * ctx.p.y * 1.4);
+  let force    = core_m * (ctx.p.w * 2.2) - halo_m * (ctx.p.x * 4.5) + cleave + slither * 0.45;
+  let steer    = slither * 2.2 - halo_m * (ctx.p.x * 3.0);
+  return force_and_steer(force, steer);
+}`,
+`// @param x: Swirl Speed     | 1.85 | -4.0 | 4.0 | 0.05
+// @param y: Eye Pull        | 1.25 | -3.0 | 3.0 | 0.05
+// @param z: Chimney Updraft | 1.40 | -3.0 | 3.0 | 0.05
+// @param w: Eye Radius      | 0.32 | 0.08 | 0.90 | 0.02
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let xz   = vec2<f32>(ctx.centered.x, ctx.centered.z);
+  let r    = length(xz) + 1e-4;
+  let tang = vec3<f32>(-xz.y / r, 0.0, xz.x / r);
+  let rad  = vec3<f32>(xz.x / r, 0.0, xz.y / r);
+  let eye  = exp(-(r * r) / max(0.01, ctx.p.w * ctx.p.w));
+  let wall = r / (r * r + ctx.p.w * ctx.p.w);
+  let pull = (r - ctx.p.w * 0.75) * ctx.p.y;
+  let up   = (eye * 1.65 - 0.42 * smoothstep(0.35, 0.92, ctx.uvw.y)) * ctx.p.z;
+  let flow = tang * (wall * ctx.p.x * 1.15) - rad * pull + vec3<f32>(0.0, up, 0.0);
+  return force_and_steer(flow, flow * 1.6);
+}`,
+`// @param x: Gravity Pull    | 1.60 | -3.0 | 4.0 | 0.05
+// @param y: Orbital Spin    | 1.75 | -4.0 | 4.0 | 0.05
+// @param z: Binary Orbit Hz | 0.65 | 0.00 | 3.0 | 0.05
+// @param w: Disc Flatten    | 1.10 | 0.00 | 3.0 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let ang  = ctx.time * ctx.p.z;
+  let sep  = 0.42;
+  let s1   = vec3<f32>( cos(ang) * sep, 0.0,  sin(ang) * sep);
+  let s2   = vec3<f32>(-cos(ang) * sep, 0.0, -sin(ang) * sep);
+  let d1   = s1 - ctx.centered;
+  let d2   = s2 - ctx.centered;
+  let g1   = d1 / pow(dot(d1, d1) + 0.06, 1.25);
+  let g2   = d2 / pow(dot(d2, d2) + 0.06, 1.25);
+  let grav = (g1 + g2) * (ctx.p.x * 0.24);
+  let orb1 = cross(vec3<f32>(0.0, 1.0, 0.0), d1) / (length(d1) + 0.18);
+  let orb2 = cross(vec3<f32>(0.0, 1.0, 0.0), d2) / (length(d2) + 0.18);
+  let spin = (orb1 + orb2) * (ctx.p.y * 0.48);
+  let disc = vec3<f32>(0.0, -ctx.centered.y * ctx.p.w * 1.35, 0.0);
+  let flow = grav + spin + disc;
+  return force_and_steer(flow, spin * 2.0 + grav);
+}`,
+`// @param x: Trail Attract   | 2.10 | 0.0 | 5.0 | 0.05
+// @param y: Sensor Angle    | 0.62 | 0.15 | 1.40 | 0.02
+// @param z: Sensor Reach    | 9.50 | 2.0 | 24.0 | 0.50
+// @param w: Highway Cruise  | 0.85 | 0.0 | 2.5 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let reach  = ctx.p.z / ctx.grid_n;
+  let fwd    = ctx.heading;
+  let up_ref = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(fwd.y) > 0.92);
+  let rgt    = normalize(cross(fwd, up_ref));
+  let up     = cross(rgt, fwd);
+  let ca     = cos(ctx.p.y);
+  let sa     = sin(ctx.p.y);
+
+  let d_c = fwd;
+  let d_l = fwd * ca - rgt * sa;
+  let d_r = fwd * ca + rgt * sa;
+  let d_u = fwd * ca + up  * sa;
+  let d_d = fwd * ca - up  * sa;
+
+  let s_c = dot(sense_rgb(ctx.uvw + d_c * reach, 2.0).xyz, vec3<f32>(1.0));
+  let s_l = dot(sense_rgb(ctx.uvw + d_l * reach, 2.0).xyz, vec3<f32>(1.0));
+  let s_r = dot(sense_rgb(ctx.uvw + d_r * reach, 2.0).xyz, vec3<f32>(1.0));
+  let s_u = dot(sense_rgb(ctx.uvw + d_u * reach, 2.0).xyz, vec3<f32>(1.0));
+  let s_d = dot(sense_rgb(ctx.uvw + d_d * reach, 2.0).xyz, vec3<f32>(1.0));
+
+  let turn  = (rgt * (s_r - s_l) + up * (s_u - s_d)) * (ctx.p.x * 5.5);
+  let boost = clamp(s_c * 2.2, 0.25, 1.85);
+  let force = fwd * (ctx.p.w * boost) + turn * 0.28;
+  return force_and_steer(force, turn);
+}`,
+`// @param x: Bloodhound Hunt | 2.20 | 0.0 | 5.0 | 0.05
+// @param y: Ink Decoy Burst | 2.60 | 0.0 | 4.0 | 0.05
+// @param z: Prey Evasion    | 1.85 | 0.0 | 4.0 | 0.05
+// @param w: Acid Avoidance  | 1.40 | 0.0 | 4.0 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let cg      = sense_chem_grad(ctx, 9.0);
+  let near    = sense_grad(ctx, 6.0, 2.0);
+  let is_pred = ctx.lineage % 2u == 1u;
+
+  if (is_pred) {
+    // Odd lineages hunt glowing Red prey scent trails!
+    let steer = cg[0] * (ctx.p.x * 5.5) - cg[3] * (ctx.p.w * 3.0);
+    return force_steer_emit(ctx.heading * 0.55, steer, vec4<f32>(0.0, 0.0, 0.5, 0.0));
+  }
+  // Even lineages lay Red highway scent, flee Blue predator scent & drop decoy ink when crowded!
+  let danger = length(cg[2]) + length(near[2]);
+  let panic  = smoothstep(0.04, 0.22, danger);
+  let juke   = cross(ctx.heading, vec3<f32>(0.0, 1.0, 0.2)) * (panic * 3.5);
+  let steer  = cg[0] * 1.6 - cg[2] * (ctx.p.z * 5.0) + juke - cg[3] * (ctx.p.w * 3.0);
+  let ink    = vec4<f32>(0.85 + panic * ctx.p.y, 0.25 * panic, 0.0, 0.0);
+  return force_steer_emit(ctx.heading * (0.45 + 0.65 * panic), steer, ink);
+}`,
+`// @param x: Wake Draft Surf | 2.10 | 0.0 | 5.0 | 0.05
+// @param y: Thermal Climb   | 1.65 | -2.0 | 4.0 | 0.05
+// @param z: Vortex Stir     | 1.80 | -4.0 | 4.0 | 0.05
+// @param w: Cruise Thrust   | 0.70 | 0.0 | 2.5 | 0.05
+
+fn custom_law(ctx: LawCtx) -> LawOut {
+  let dh    = 6.0 / ctx.grid_n;
+  let fx_p  = sense_flow(ctx.uvw + vec3<f32>(dh, 0.0, 0.0));
+  let fx_m  = sense_flow(ctx.uvw - vec3<f32>(dh, 0.0, 0.0));
+  let fz_p  = sense_flow(ctx.uvw + vec3<f32>(0.0, 0.0, dh));
+  let fz_m  = sense_flow(ctx.uvw - vec3<f32>(0.0, 0.0, dh));
+  let g_thm = vec3<f32>(fx_p.w - fx_m.w, 0.35, fz_p.w - fz_m.w);
+  let swirl = cross(ctx.heading, vec3<f32>(0.0, 1.0, 0.0)) * ctx.p.z;
+  let steer = ctx.water_vel * (ctx.p.x * 2.2) + g_thm * (ctx.p.y * 2.6);
+  let force = ctx.heading * ctx.p.w + vec3<f32>(0.0, ctx.water_temp * ctx.p.y * 0.28, 0.0);
+  return force_steer_stir(force, steer, swirl - ctx.heading * (ctx.p.z * 0.65));
+}`
+    ];
+
+    const wgslEdEl     = document.getElementById('wgsl-ed');
+    const wgslStatusEl = document.getElementById('wgsl-status');
+    const paramAxisMap = { x: 62, y: 63, z: 64, w: 65 };
+
+    function setWgslStatus(kind, msg) {
+      wgslStatusEl.className = kind ? kind : '';
+      wgslStatusEl.textContent = msg;
+    }
+
+    function applyWgslParamsFromCode(codeStr, applyDefaults) {
+      const seen = { x: false, y: false, z: false, w: false };
+      const re = /^\s*\/\/\s*@param\s+([xyzw])\s*:\s*([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)(?:\|([^\r\n]+))?/gim;
+      let m;
+      while ((m = re.exec(codeStr)) !== null) {
+        const ax   = m[1].toLowerCase();
+        const id   = paramAxisMap[ax];
+        const lbl  = m[2].trim();
+        const defV = parseFloat(m[3]);
+        const minV = parseFloat(m[4]);
+        const maxV = parseFloat(m[5]);
+        const stpV = m[6] !== undefined ? parseFloat(m[6]) : 0.05;
+        if (!id || !Number.isFinite(defV)) continue;
+        seen[ax] = true;
+        const lblEl = document.getElementById('lbl-' + id);
+        const sEl   = document.getElementById('s-' + id);
+        if (lblEl) lblEl.textContent = `${lbl} (p.${ax})`;
+        if (sEl) {
+          const prevDef = parseFloat(sEl.getAttribute('value'));
+          if (Number.isFinite(minV)) sEl.min = String(minV);
+          if (Number.isFinite(maxV)) sEl.max = String(maxV);
+          if (Number.isFinite(stpV) && stpV > 0) sEl.step = String(stpV);
+          sEl.setAttribute('value', String(defV));
+          if (applyDefaults || prevDef !== defV) {
+            setParam(id, defV, 2);
+          }
+        }
+      }
+      for (const ax of ['x', 'y', 'z', 'w']) {
+        if (!seen[ax]) {
+          const id = paramAxisMap[ax];
+          const lblEl = document.getElementById('lbl-' + id);
+          if (lblEl) lblEl.textContent = `Param p.${ax}`;
+        }
+      }
+    }
+
+    let jitValDevPromise = null;
+    async function getJitValidatorDevice() {
+      if (!navigator.gpu) return null;
+      if (!jitValDevPromise) {
+        jitValDevPromise = (async () => {
+          try {
+            const ad = await navigator.gpu.requestAdapter();
+            return ad ? await ad.requestDevice() : null;
+          } catch (_) {
+            return null;
+          }
+        })();
+      }
+      return jitValDevPromise;
+    }
+
+    async function compileAndSwapWgsl(codeStr, applyDefaults) {
+      const t0 = performance.now();
+      if (/@group\b|@binding\b/.test(codeStr)) {
+        setWgslStatus('err', '❌ Custom law cannot redeclare @group or @binding — use LawCtx & sense_rgb() / sense_chem().');
+        return false;
+      }
+
+      applyWgslParamsFromCode(codeStr, Boolean(applyDefaults));
+
+      // Wait briefly if WASM or Carp _main() is still registering shader slots 12 & 13
+      for (let tries = 0; tries < 80; tries++) {
+        if (window.Module && Module._wl_get_vel_prefix && Module.UTF8ToString) {
+          const p = Module.UTF8ToString(Module._wl_get_vel_prefix());
+          if (p && p.length > 0) break;
+        }
+        await new Promise((r) => setTimeout(r, 25));
+      }
+
+      if (!window.Module || !Module._wl_get_vel_prefix || !Module._wl_set_custom_wgsl) {
+        setWgslStatus('err', '❌ WASM WebGPU runtime not ready yet.');
+        return false;
+      }
+
+      const prefix = Module.UTF8ToString(Module._wl_get_vel_prefix());
+      const suffix = Module.UTF8ToString(Module._wl_get_vel_suffix());
+      const prefixLineCount = prefix.split('\n').length;
+      const userLineCount   = codeStr.split('\n').length;
+      const fullWgsl        = prefix + '\n' + codeStr + '\n' + suffix;
+
+      const valDev = await getJitValidatorDevice();
+      if (valDev) {
+        valDev.pushErrorScope('validation');
+        const sm   = valDev.createShaderModule({ code: fullWgsl });
+        const info = sm.getCompilationInfo ? await sm.getCompilationInfo() : { messages: [] };
+        const errs = (info.messages || []).filter((m) => m.type === 'error');
+        if (errs.length > 0) {
+          await valDev.popErrorScope();
+          const e0  = errs[0];
+          const raw = (e0.lineNum || 1) - prefixLineCount;
+          const ln  = Math.max(1, Math.min(userLineCount, raw));
+          const col = e0.linePos || 1;
+          const tailNote = raw > userLineCount ? ' (near end of snippet)' : '';
+          setWgslStatus('err', `❌ Line ${ln}:${col}${tailNote} — ${e0.message}`);
+          return false;
+        }
+
+        let pipeErr = null;
+        try {
+          await valDev.createComputePipelineAsync({
+            layout: 'auto',
+            compute: { module: sm, entryPoint: 'cs_main' }
+          });
+        } catch (err) {
+          pipeErr = err;
+        }
+        const scopeErr = await valDev.popErrorScope();
+        if (pipeErr || scopeErr) {
+          const msg = (scopeErr && scopeErr.message) ? scopeErr.message : (pipeErr ? String(pipeErr.message || pipeErr) : 'Invalid compute pipeline');
+          setWgslStatus('err', '❌ ' + msg.replace(/\s+/g, ' ').slice(0, 220));
+          return false;
+        }
+      }
+
+      const byteLen = Module.lengthBytesUTF8(codeStr) + 1;
+      const ptr     = Module._malloc(byteLen);
+      Module.stringToUTF8(codeStr, ptr, byteLen);
+      Module._wl_set_custom_wgsl(ptr);
+      Module._free(ptr);
+      hasCompiledWgslOnce = true;
+
+      if (!modState.wgsl) {
+        setMod('wgsl', true);
+      }
+      if (/\bsense_chem\b|\bsense_chem_grad\b|\bforce_steer_emit\b/.test(codeStr) && !modState.chem) {
+        setMod('chem', true);
+      }
+      if (/\bsense_flow\b|\bforce_steer_stir\b|\bwater_vel\b|\bwater_temp\b/.test(codeStr) && !modState.fvm) {
+        setMod('fvm', true);
+      }
+      const ms = (performance.now() - t0).toFixed(1);
+      setWgslStatus('ok', `✓ Compiled & hot-swapped live (${ms} ms • 0.000% drift)`);
+      return true;
+    }
+
+    wgslEdEl.value = WGSL_PRESETS[0];
+    applyWgslParamsFromCode(WGSL_PRESETS[0], true);
+
+    document.getElementById('wgsl-preset-sel').addEventListener('change', (e) => {
+      const idx = parseInt(e.target.value, 10) || 0;
+      const src = WGSL_PRESETS[idx] || WGSL_PRESETS[0];
+      wgslEdEl.value = src;
+      if (idx === 5 && !modState.chem) {
+        setMod('chem', true);
+      }
+      if (idx === 6 && !modState.fvm) {
+        setMod('fvm', true);
+      }
+      compileAndSwapWgsl(src, true);
+    });
+
+    document.getElementById('btn-wgsl-compile').addEventListener('click', () => {
+      compileAndSwapWgsl(wgslEdEl.value, false);
+    });
+
+    document.getElementById('btn-wgsl-wide').addEventListener('click', (e) => {
+      const wide = document.body.classList.toggle('wide-rack');
+      e.currentTarget.classList.toggle('active', wide);
+      e.currentTarget.textContent = wide ? '⤡ COMPACT' : '⤢ WIDE';
+    });
+
+    wgslEdEl.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        compileAndSwapWgsl(wgslEdEl.value, false);
+      } else if (ev.key === 'Tab') {
+        ev.preventDefault();
+        const s = wgslEdEl.selectionStart;
+        const e = wgslEdEl.selectionEnd;
+        wgslEdEl.value = wgslEdEl.value.slice(0, s) + '  ' + wgslEdEl.value.slice(e);
+        wgslEdEl.selectionStart = wgslEdEl.selectionEnd = s + 2;
+      }
+    });
+    wgslEdEl.addEventListener('keyup', (ev) => ev.stopPropagation());
+    wgslEdEl.addEventListener('keypress', (ev) => ev.stopPropagation());
+
+    window.addEventListener('keydown', (e) => {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type === 'text'))) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === 'h' || e.key === 'H') {
+        const rack = document.getElementById('rack');
+        rack.classList.toggle('rack-hidden');
+        document.body.classList.toggle('rack-closed', rack.classList.contains('rack-hidden'));
+      } else if (e.key === 'c' || e.key === 'C') {
+        setCrackMode(!crackMode);
+      } else if (e.key === 'd' || e.key === 'D') {
+        if (!crackMode) {
+          deckPinned = !deckPinned;
+          syncDeckVisibility();
+        }
+      } else if (e.key === 's' || e.key === 'S') {
+        setPaused(true, true);
+        triggerCmd(4);
+      } else if (e.key === 'm' || e.key === 'M') {
+        if (liveActiveBricks <= liveBmCap) triggerCmd(5);
+      } else if (e.key === 'b' || e.key === 'B') {
+        if (hasBookmark) {
+          clearHistory();
+          triggerCmd(6);
+        }
+      } else if (e.key === 'o' || e.key === 'O') {
+        setAutoSpin(!autoSpin, true);
+      } else if (e.key === 'r' || e.key === 'R') {
+        triggerCmd(7);
+      } else if (e.code === 'Space' && (!ae || ae.tagName !== 'BUTTON')) {
+        e.preventDefault();
+        setPaused(!paused, true);
+      }
+    });
+
+    function drawMullerGraph() {
+      const w = mullerCanvas.width, h = mullerCanvas.height;
+      mctx.clearRect(0, 0, w, h);
+      const n = histLin.length;
+      if (n < 2) return;
+
+      const dx = w / (n - 1);
+      // Precompute cumulative normalized [0..1] y-coordinates per sample
+      const cum = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const bins = histLin[i];
+        let tot = 0;
+        for (let b = 0; b < 8; b++) tot += bins[b];
+        tot = Math.max(1, tot);
+        const c = new Float32Array(9);
+        c[0] = 0.0;
+        for (let b = 0; b < 8; b++) {
+          c[b + 1] = c[b] + bins[b] / tot;
+        }
+        c[8] = 1.0;
+        cum[i] = c;
+      }
+
+      for (let b = 0; b < 8; b++) {
+        mctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const x = i * dx;
+          const yTop = h * (1.0 - cum[i][b + 1]);
+          if (i === 0) mctx.moveTo(x, yTop);
+          else mctx.lineTo(x, yTop);
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          const x = i * dx;
+          const yBot = h * (1.0 - cum[i][b]);
+          mctx.lineTo(x, yBot);
+        }
+        mctx.closePath();
+        mctx.fillStyle = lineageColors[b];
+        mctx.fill();
+      }
+    }
+
+    function drawScopeGraph() {
+      const w = scopeCanvas.width, h = scopeCanvas.height;
+      octx.clearRect(0, 0, w, h);
+
+      octx.strokeStyle = 'rgba(100, 170, 240, 0.14)';
+      octx.lineWidth = 1;
+      for (let g = 1; g <= 3; g++) {
+        const gy = (h * g) / 4;
+        octx.beginPath();
+        octx.moveTo(0, gy);
+        octx.lineTo(w, gy);
+        octx.stroke();
+      }
+
+      const n = histAct.length;
+      if (n < 2) return;
+      const dx = w / (n - 1);
+
+      let maxAct = 1000;
+      for (let i = 0; i < n; i++) {
+        if (histAct[i] > maxAct) maxAct = histAct[i];
+      }
+      maxAct *= 1.08;
+
+      const plotTrace = (arr, normFn, color) => {
+        octx.beginPath();
+        octx.strokeStyle = color;
+        octx.lineWidth = 1.75;
+        for (let i = 0; i < n; i++) {
+          const x = i * dx;
+          const v = Math.max(0.0, Math.min(1.0, normFn(arr[i])));
+          const y = (h - 4) * (1.0 - v) + 2;
+          if (i === 0) octx.moveTo(x, y);
+          else octx.lineTo(x, y);
+        }
+        octx.stroke();
+      };
+
+      plotTrace(histAct,  (v) => v / maxAct,          '#6ee7ff');
+      plotTrace(histHunt, (v) => v / 100.0,           '#ff6b8b');
+      plotTrace(histRad,  (v) => (v - 2.0) / 24.0,    '#5dffb2');
+    }
+
+    window.wl_telemetry = function(fps, sps, step, batchN, batchMs, mass, drift, mr, mg, mb, active, meanMu, meanRad, huntPct, peakRho, linBins, specBins, gridN, maxArenaN, brainGen, hasBm, markStep, actBricks, maxBricks, poolFull, bmCap) {
+      const bb = document.getElementById('boot-banner');
+      if (bb) bb.style.display = 'none';
+
+      if (actBricks !== undefined) liveActiveBricks = actBricks || 0;
+      if (bmCap !== undefined && bmCap > 0) liveBmCap = bmCap;
+
+      lastBrainGen = brainGen || 0;
+      const ngEl = document.getElementById('neuro-gen');
+      if (ngEl) ngEl.textContent = '• Gen ' + lastBrainGen;
+      if (modState.neuro) {
+        document.getElementById('badge-neuro').textContent = lastBrainGen > 0 ? ('GEN ' + lastBrainGen) : 'ON';
+      }
+
+      if (gridN && gridN !== liveGridN) {
+        liveGridN = gridN;
+        const asel = document.getElementById('arena-sel');
+        if (asel) asel.value = String(gridN);
+        updateSubtitle();
+      }
+      if (hasBm !== undefined) {
+        const nextBm = Boolean(hasBm);
+        const nextStep = markStep || 0;
+        if (nextBm !== hasBookmark || nextStep !== bmStep) {
+          hasBookmark = nextBm;
+          bmStep = nextStep;
+        }
+      }
+      syncBookmarkUi();
+
+      const mult = sps / 60.0;
+      document.getElementById('t-fps').textContent = crackMode
+        ? (sps >= 100 ? sps.toFixed(0) : sps.toFixed(1)) + ' st/s'
+        : fps.toFixed(0) + ' FPS';
+      document.getElementById('t-mass').textContent = mass >= 10000
+        ? (mass / 1000).toFixed(1) + 'k'
+        : mass.toFixed(1);
+      const pct = mass > 0.5 ? Math.abs(drift / mass) * 100.0 : 0.0;
+      document.getElementById('t-drift').textContent = (drift >= 0 ? '+' : '-') + pct.toFixed(3) + '%';
+      const actEl = document.getElementById('t-act');
+      const voxStr = active >= 1000000
+        ? (active / 1000000).toFixed(2) + 'M'
+        : (active / 1000).toFixed(1) + 'k';
+      actEl.textContent = poolFull ? (voxStr + '•MAX') : voxStr;
+      actEl.classList.toggle('amber', Boolean(poolFull));
+      if (maxBricks > 0) {
+        actEl.title = `Sparse 8³ Bricks: ${(actBricks || 0).toLocaleString()} / ${maxBricks.toLocaleString()} (${(((actBricks || 0) * 100) / maxBricks).toFixed(1)}%)${poolFull ? ' • POOL FULL (Frontier Rebound Active)' : ''}`;
+      }
+
+      if (crackMode) {
+        document.getElementById('cw-sps').textContent = sps.toFixed(1) + ' steps/s';
+        document.getElementById('cw-mult').textContent = mult.toFixed(1) + '× Realtime  •  ' + liveGridN + '³  •  Step ' + step.toLocaleString();
+      }
+
+      if (modState.rgb) {
+        document.getElementById('t-mr').textContent = 'R Husk: ' + mr.toFixed(0);
+        document.getElementById('t-mg').textContent = 'G Muscle: ' + mg.toFixed(0);
+        document.getElementById('t-mb').textContent = 'B Core: ' + mb.toFixed(0);
+        const safeTot = Math.max(1e-3, mr + mg + mb);
+        document.getElementById('bar-r').style.width = ((mr / safeTot) * 100).toFixed(1) + '%';
+        document.getElementById('bar-g').style.width = ((mg / safeTot) * 100).toFixed(1) + '%';
+        document.getElementById('bar-b').style.width = ((mb / safeTot) * 100).toFixed(1) + '%';
+      }
+
+      if (modState.fft && specBins) {
+        const w = specCanvas.width, h = specCanvas.height;
+        sctx.clearRect(0, 0, w, h);
+        let maxB = 0.001;
+        for (let i = 0; i < specBins.length; i++) {
+          const v = Math.log1p(specBins[i]);
+          if (v > maxB) maxB = v;
+        }
+        const bw = w / specBins.length;
+        for (let i = 0; i < specBins.length; i++) {
+          const norm = Math.min(1.0, Math.log1p(specBins[i]) / maxB);
+          const bh = Math.max(2, norm * (h - 4));
+          if (i < 5) sctx.fillStyle = '#d975ff';
+          else if (i < 13) sctx.fillStyle = '#5ee7ff';
+          else sctx.fillStyle = '#5dffb2';
+          sctx.fillRect(i * bw + 1, h - bh, Math.max(1, bw - 2), bh);
+        }
+      }
+
+      // Compute Shannon Lineage Diversity H (0..3.00 bits) & active niche count
+      let linTot = 0;
+      let activeNiches = 0;
+      if (linBins) {
+        for (let k = 0; k < 8; k++) linTot += linBins[k];
+      }
+      let entropy = 0.0;
+      if (linTot > 0 && linBins) {
+        for (let k = 0; k < 8; k++) {
+          const p = linBins[k] / linTot;
+          if (p > 0.0001) {
+            entropy -= p * Math.log2(p);
+            if (p >= 0.02) activeNiches++;
+          }
+        }
+      }
+
+      if (step < lastHistStep) {
+        clearHistory();
+      }
+      if (step !== lastHistStep && linBins) {
+        lastHistStep = step;
+        histLin.push(linBins.slice());
+        histAct.push(active);
+        histHunt.push(huntPct);
+        histRad.push(meanRad);
+        if (histLin.length > HIST_MAX) {
+          histLin.shift();
+          histAct.shift();
+          histHunt.shift();
+          histRad.shift();
+        }
+      }
+
+      if (crackMode || deckPinned) {
+        document.getElementById('d-sps').textContent   = sps.toFixed(1) + ' st/s (' + mult.toFixed(1) + '×)';
+        document.getElementById('d-step').textContent  = step.toLocaleString();
+        document.getElementById('d-batch').textContent = batchN + ' st / ' + batchMs.toFixed(1) + ' ms';
+        document.getElementById('d-mu').textContent    = meanMu.toFixed(3);
+        document.getElementById('d-rad').textContent   = meanRad.toFixed(1) + ' vox';
+        document.getElementById('d-rho').textContent   = peakRho.toFixed(2);
+        document.getElementById('d-hunt').textContent  = huntPct.toFixed(1) + '%';
+        document.getElementById('d-div').textContent   = entropy.toFixed(2) + ' bits';
+        document.getElementById('d-dom').textContent   = activeNiches + ' / 8 active lineages';
+        drawMullerGraph();
+        drawScopeGraph();
+      }
+    };
+
+    const buildStamp = Date.now();
+    var Module = {
+      canvas: canvas,
+      locateFile: function(path) {
+        return path + '?v=' + buildStamp;
+      },
+      onRuntimeInitialized: function() {
+        syncViewport();
+        if (Module._wl_set_param) {
+          Module._wl_set_param(15, paused         ? 1.0 : 0.0);
+          Module._wl_set_param(75, autoSpin       ? 1.0 : 0.0);
+          Module._wl_set_param(42, modState.neuro ? 1.0 : 0.0);
+          Module._wl_set_param(47, modState.light ? 1.0 : 0.0);
+          Module._wl_set_param(54, modState.meta  ? 1.0 : 0.0);
+          Module._wl_set_param(67, modState.chem  ? 1.0 : 0.0);
+          Module._wl_set_param(79, modState.fvm   ? 1.0 : 0.0);
+          Module._wl_set_param(66, modState.wgsl  ? 1.0 : 0.0);
+          Module._wl_set_param(24, modState.rgb   ? 1.0 : 0.0);
+          Module._wl_set_param(25, modState.elec  ? 1.0 : 0.0);
+          Module._wl_set_param(26, modState.fft   ? 1.0 : 0.0);
+          Module._wl_set_param(27, crackMode      ? 1.0 : 0.0);
+          for (const [id, val] of pendingParams.entries()) {
+            Module._wl_set_param(id, val);
+          }
+        }
+      }
+    };
+  </script>
+  <script>
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'index.js?v=' + buildStamp;
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

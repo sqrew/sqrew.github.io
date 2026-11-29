@@ -2433,6 +2433,260 @@ canvas.emscripten { border: 0px none; background-color: black; }
       canvasElement.addEventListener('click', () => {
         canvasElement.focus();
       });
+      // WebGPU Hardware Adapter Logger + Per-Pass GPU Profiler (timestamp-query + FIFO fence fallback)
+      (function installWgpuProfiler() {
+        if (!navigator.gpu || navigator.gpu.__wgpuProfInstalled) return;
+        navigator.gpu.__wgpuProfInstalled = true;
+
+        function classifyShader(code) {
+          if (!code) return 'unknown';
+          if (code.includes('far_solid_texture')) return 'voxel-raymarch';
+          if (code.includes('FloraVertexOut')) return 'flora-render';
+          if (code.includes('try_ceil_anchor')) return 'flora-compute';
+          if (code.includes('BoltVertexOut')) return 'bolt-render';
+          if (code.includes('pack_luminous_premul')) return 'particle-render';
+          if (code.includes('spawn_requests') || code.includes('write_head')) return 'particle-compute';
+          if (code.includes('macro_out')) return 'macro-gi-step';
+          if (code.includes('light_half_out')) return 'light-macro-pack';
+          if (code.includes('media_seed_out')) return 'edt-media-seed';
+          if (code.includes('media_xy_out')) return 'edt-media-y';
+          if (code.includes('media_x_out')) return 'edt-media-x';
+          if (code.includes('media_half_out')) return 'edt-media-z';
+          if (code.includes('edt_seed_out')) return 'edt-solid-seed';
+          if (code.includes('edt_x_out')) return 'edt-solid-x';
+          if (code.includes('edt_xy_out')) return 'edt-solid-y';
+          if (code.includes('solid_rw')) return 'edt-solid-z';
+          if (code.includes('sample_vel_trilinear')) return 'vel-sim';
+          if (code.includes('max_adj_solid_stress')) return 'field-sim';
+          if (code.includes('claim_source')) return 'solid-sim';
+          if (code.includes('calc_vert_fall')) return 'liquid-sim';
+          if (code.includes('has_law_tg_gas')) return 'gas-sim';
+          if (code.includes('voxel_half_buffer')) return 'pack-f16';
+          if (code.includes('staging_buffer')) return 'chunk-copy';
+          if (code.includes('dest_chunk_buffer')) return 'sync-chunk';
+          if (code.includes('extents_rad')) return 'raycast';
+          return 'line-or-other';
+        }
+
+        const origReqAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+        navigator.gpu.requestAdapter = async function(opts) {
+          const mergedOpts = Object.assign({ powerPreference: 'high-performance' }, opts || {});
+          const adapter = await origReqAdapter(mergedOpts);
+          if (!adapter) return adapter;
+          const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : {});
+          const hasTS = !!(adapter.features && adapter.features.has('timestamp-query'));
+          console.log(
+            `[WGPU ADAPTER] vendor="${info.vendor || '?'}" | arch="${info.architecture || '?'}" | device="${info.device || '?'}" | desc="${info.description || '?'}" | fallback=${!!adapter.isFallbackAdapter} | timestampQuery=${hasTS} | dpr=${window.devicePixelRatio}`
+          );
+
+          const origReqDevice = adapter.requestDevice.bind(adapter);
+          adapter.requestDevice = async function(desc) {
+            const d = Object.assign({}, desc || {});
+            if (hasTS) {
+              const feats = new Set(d.requiredFeatures || []);
+              feats.add('timestamp-query');
+              d.requiredFeatures = Array.from(feats);
+            }
+            const device = await origReqDevice(d);
+            const tsEnabled = !!(device.features && device.features.has('timestamp-query'));
+
+            const origCreateSM = device.createShaderModule.bind(device);
+            device.createShaderModule = function(smDesc) {
+              const sm = origCreateSM(smDesc);
+              sm.__dbgName = classifyShader(smDesc && smDesc.code);
+              return sm;
+            };
+
+            const origCreateCP = device.createComputePipeline.bind(device);
+            device.createComputePipeline = function(cpDesc) {
+              const cp = origCreateCP(cpDesc);
+              cp.__dbgName = (cpDesc && cpDesc.compute && cpDesc.compute.module && cpDesc.compute.module.__dbgName) || 'compute';
+              return cp;
+            };
+
+            const origCreateRP = device.createRenderPipeline.bind(device);
+            device.createRenderPipeline = function(rpDesc) {
+              const rp = origCreateRP(rpDesc);
+              rp.__dbgName = (rpDesc && rpDesc.vertex && rpDesc.vertex.module && rpDesc.vertex.module.__dbgName) || 'render';
+              return rp;
+            };
+
+            const MAX_Q = 128;
+            let querySet = null, resolveBuf = null, readBuf = null;
+            if (tsEnabled) {
+              querySet = device.createQuerySet({ type: 'timestamp', count: MAX_Q });
+              resolveBuf = device.createBuffer({ size: MAX_Q * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+              readBuf = device.createBuffer({ size: MAX_Q * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+            }
+
+            let frameCount = 0;
+            let capturingTS = false;
+            let tsBusy = false;
+            let qCursor = 0;
+            let passRecs = [];
+
+            let capturingFence = false;
+            let fenceBusy = false;
+            let fenceBatches = [];
+            let fenceFrameT0 = 0;
+
+            const origCreateEnc = device.createCommandEncoder.bind(device);
+            device.createCommandEncoder = function(encDesc) {
+              const enc = origCreateEnc(encDesc);
+              enc.__hasRender = false;
+              enc.__passNames = [];
+
+              const origBeginCP = enc.beginComputePass.bind(enc);
+              enc.beginComputePass = function(cpDesc) {
+                let d2 = cpDesc;
+                let rec = { name: 'compute', detail: '', bIdx: -1, eIdx: -1 };
+                if (capturingTS && querySet && qCursor + 2 <= MAX_Q) {
+                  rec.bIdx = qCursor;
+                  rec.eIdx = qCursor + 1;
+                  qCursor += 2;
+                  passRecs.push(rec);
+                  d2 = Object.assign({}, cpDesc || {}, {
+                    timestampWrites: { querySet, beginningOfPassWriteIndex: rec.bIdx, endOfPassWriteIndex: rec.eIdx }
+                  });
+                }
+                const pass = origBeginCP(d2);
+                const origSetPipe = pass.setPipeline.bind(pass);
+                pass.setPipeline = function(p) {
+                  if (p && p.__dbgName) rec.name = p.__dbgName;
+                  enc.__passNames.push(rec.name);
+                  return origSetPipe(p);
+                };
+                const origDisp = pass.dispatchWorkgroups.bind(pass);
+                pass.dispatchWorkgroups = function(x, y, z) {
+                  rec.detail = `wg=${x}`;
+                  return origDisp(x, y, z);
+                };
+                return pass;
+              };
+
+              const origBeginRP = enc.beginRenderPass.bind(enc);
+              enc.beginRenderPass = function(rpDesc) {
+                enc.__hasRender = true;
+                let d2 = rpDesc;
+                let rec = { name: 'render', detail: '', bIdx: -1, eIdx: -1 };
+                if (capturingTS && querySet && qCursor + 2 <= MAX_Q) {
+                  rec.bIdx = qCursor;
+                  rec.eIdx = qCursor + 1;
+                  qCursor += 2;
+                  passRecs.push(rec);
+                  d2 = Object.assign({}, rpDesc || {}, {
+                    timestampWrites: { querySet, beginningOfPassWriteIndex: rec.bIdx, endOfPassWriteIndex: rec.eIdx }
+                  });
+                }
+                const pass = origBeginRP(d2);
+                const origSetPipe = pass.setPipeline.bind(pass);
+                pass.setPipeline = function(p) {
+                  if (p && p.__dbgName) rec.name = p.__dbgName;
+                  enc.__passNames.push(rec.name);
+                  return origSetPipe(p);
+                };
+                const origDraw = pass.draw.bind(pass);
+                pass.draw = function(v, inst, fv, fi) {
+                  rec.detail = `v=${v}`;
+                  return origDraw(v, inst, fv, fi);
+                };
+                return pass;
+              };
+
+              const origFinish = enc.finish.bind(enc);
+              enc.finish = function(fDesc) {
+                const cb = origFinish(fDesc);
+                cb.__hasRender = enc.__hasRender;
+                cb.__passNames = enc.__passNames;
+                return cb;
+              };
+
+              return enc;
+            };
+
+            const origSubmit = device.queue.submit.bind(device.queue);
+            device.queue.submit = function(cmdBufs) {
+              let isPresentSubmit = false;
+              const names = [];
+              for (let i = 0; i < cmdBufs.length; i++) {
+                if (cmdBufs[i] && cmdBufs[i].__hasRender) isPresentSubmit = true;
+                if (cmdBufs[i] && cmdBufs[i].__passNames) names.push(...cmdBufs[i].__passNames);
+              }
+
+              if (capturingTS && isPresentSubmit && qCursor > 0) {
+                const count = qCursor;
+                const snapRecs = passRecs.slice();
+                capturingTS = false;
+                tsBusy = true;
+                const resEnc = origCreateEnc();
+                resEnc.resolveQuerySet(querySet, 0, count, resolveBuf, 0);
+                resEnc.copyBufferToBuffer(resolveBuf, 0, readBuf, 0, count * 8);
+                origSubmit([...cmdBufs, resEnc.finish()]);
+                readBuf.mapAsync(GPUMapMode.READ, 0, count * 8).then(() => {
+                  const arr = new BigInt64Array(readBuf.getMappedRange(0, count * 8));
+                  let totalMs = 0;
+                  const lines = [];
+                  for (const r of snapRecs) {
+                    const dtNs = Number(arr[r.eIdx] - arr[r.bIdx]);
+                    const ms = Math.max(0, dtNs / 1e6);
+                    totalMs += ms;
+                    lines.push(`  ${r.name.padEnd(18)} (${r.detail.padEnd(10)}): ${ms.toFixed(3)} ms`);
+                  }
+                  readBuf.unmap();
+                  console.log(`[GPU HARDWARE TIMESTAMP BREAKDOWN | Total Pass GPU=${totalMs.toFixed(2)} ms | canvas=${canvasElement.width}x${canvasElement.height}]\n` + lines.join('\n'));
+                  tsBusy = false;
+                }).catch(() => { tsBusy = false; });
+                return;
+              }
+
+              origSubmit(cmdBufs);
+
+              if (capturingFence) {
+                const label = names.length ? names.join('+') : 'copy-only';
+                const rec = { label, tSub: performance.now(), tDone: 0 };
+                fenceBatches.push(rec);
+                const p = device.queue.onSubmittedWorkDone();
+                if (isPresentSubmit) {
+                  capturingFence = false;
+                  const snap = fenceBatches.slice();
+                  const t0 = fenceFrameT0;
+                  p.then(() => {
+                    rec.tDone = performance.now();
+                    let prev = t0;
+                    const out = snap.map((b, k) => {
+                      const d = (b.tDone || rec.tDone) - prev;
+                      prev = b.tDone || rec.tDone;
+                      return `  Batch ${k} [${b.label}]: +${d.toFixed(2)} ms (cum ${(prev - t0).toFixed(2)} ms)`;
+                    });
+                    console.log(`[GPU BATCH FENCE BREAKDOWN | canvas=${canvasElement.width}x${canvasElement.height}]\n` + out.join('\n'));
+                    fenceBusy = false;
+                  }).catch(() => { fenceBusy = false; });
+                } else {
+                  p.then(() => { rec.tDone = performance.now(); }).catch(() => {});
+                }
+              }
+
+              if (isPresentSubmit) {
+                frameCount++;
+                if (tsEnabled && !tsBusy && !capturingTS && (frameCount === 60 || frameCount % 300 === 0)) {
+                  capturingTS = true;
+                  qCursor = 0;
+                  passRecs = [];
+                } else if (!tsEnabled && !fenceBusy && !capturingFence && (frameCount === 60 || frameCount % 300 === 0)) {
+                  capturingFence = true;
+                  fenceBusy = true;
+                  fenceBatches = [];
+                  fenceFrameT0 = performance.now();
+                }
+              }
+            };
+
+            return device;
+          };
+          return adapter;
+        };
+      })();
+
       (function() {
         const s = document.createElement('script');
         s.async = true;
