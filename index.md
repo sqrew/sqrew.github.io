@@ -28,7 +28,7 @@ title: Home
   <div class="project-card highlight">
     <h3><a href="blastlas-voxels/">BLASTLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
-    <p>Real-time 10¹⁸ : 1 exa-scale 6-DOF voxel sandbox compiled from Carp Lisp. Unrestricted 128-bit free-fly from a 1.4M km Dyson star down to 0.1 Ångström covalent atoms in one 20 MB Copy-on-Write 64-tree pool, with analytic B-spline SDFs, topological severing, and Dzhanibekov rigid-body fracture.</p>
+    <p>Real-time 10⁶³ : 1 full-reality 6-DOF voxel sandbox compiled from Carp Lisp. Sterbenz-exact 5-tier free-fly across 16 simultaneous scales — from the 94.6B light-year Cosmic Web, spiral galaxy, and black hole down to quarks and 0.06 ℓ<sub>P</sub> Planck quantum foam in 28 MB of VRAM, with analytic B-spline SDFs and Dzhanibekov rigid-body severing.</p>
     <a href="blastlas-voxels/" class="card-link">Run Demo →</a>
   </div>
 

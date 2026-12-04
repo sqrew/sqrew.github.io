@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <link rel="icon" href="data:," />
-  <title>BLASTLAS Voxels — Exa-Scale 6-DOF BLAS/TLAS Sandbox</title>
-  <meta name="description" content="Real-time 10^18:1 exa-scale 6-DOF GPU voxel sandbox compiled from Carp Lisp to WebAssembly + WebGPU. 1.4M km Dyson star down to 0.1 Ångström covalent atoms in one CoW 64-tree pool." />
+  <title>BLASTLAS Voxels — 10^63:1 Exa-Planck to Cosmic-Web 6-DOF Sandbox</title>
+  <meta name="description" content="Real-time 10^63:1 full-physical-reality 6-DOF GPU voxel sandbox compiled from Carp Lisp to WebAssembly + WebGPU. 94.6 Billion light-year Cosmic Web down to 0.062 Planck-length quantum spacetime foam in one CoW 64-tree pool." />
   <style>
     :root {
       --bg: rgba(11, 14, 22, 0.82);
@@ -60,7 +60,7 @@
     .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
     .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .btn-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-    .btn-row-10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .btn-row-16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     button {
       background: rgba(255,255,255,0.05); color: var(--text);
       border: 1px solid rgba(255,255,255,0.12); border-radius: 7px;
@@ -116,17 +116,17 @@
   </style>
 </head>
 <body>
-  <div id="boot">Building 128-Bit 6-DOF Exa-Scale (10^18 : 1) Universe — 1.4M km Star down to 0.1 Ångström Crystal...</div>
+  <div id="boot">Building 10⁶³ : 1 Exa-Planck to Cosmic-Web Universe — 94.6 Billion ly Superclusters down to 0.062 ℓ_P Quantum Foam...</div>
   <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
   <div id="reticle"></div>
 
   <div id="hud">
     <div class="title-row">
-      <span class="title">blastlas_voxels // 6-DOF</span>
+      <span class="title">blastlas_voxels // 10⁶³:1</span>
       <span class="badge" id="fps-badge">-- FPS</span>
     </div>
     <div class="sub">
-      Unrestricted <b>128-bit</b> (<b>i64 sector</b> + <b>f64</b>) 6-DOF free-fly across <b>10¹⁸ : 1</b>.
+      Sterbenz-exact <b>5-tier tower</b> + <b>log₂-depth GPU</b> across <b>~10⁶³ : 1</b> (<b>94.6 Gly</b> → <b>0.06 ℓ<sub>P</sub></b>).
     </div>
 
     <div class="telem">
@@ -139,7 +139,7 @@
         <div class="stat-v hi" id="st-spd">-- m/s</div>
       </div>
       <div>
-        <div class="stat-k">1024m SECTOR [i64]</div>
+        <div class="stat-k">COSMIC COORD</div>
         <div class="stat-v" id="st-sec">[0, 0, 0]</div>
       </div>
       <div>
@@ -160,18 +160,24 @@
       </div>
     </div>
 
-    <div class="sec">Scale Warp + Speed Gear Presets (Keys 0 – 9)</div>
-    <div class="btn-row-10">
-      <button class="cam-btn" onclick="cmd(100)" title="1,390,000 km Full-Scale Helios Star & Matrioshka Swarm (10,000 km voxels!)">0. Star</button>
-      <button class="cam-btn" onclick="cmd(101)" title="128 km Shattered Dyson Forge-Moon (500 m voxels)">1. 500m</button>
-      <button class="cam-btn" onclick="cmd(102)" title="1.02 km Ring-Moon + 256m Dreadnoughts (4.0 m voxels)">2. 4.0m</button>
-      <button class="cam-btn" onclick="cmd(103)" title="16m Cratered Magma Asteroid Belt (6.25 cm voxels)">3. 6cm</button>
-      <button class="cam-btn" onclick="cmd(104)" title="3.2m Breached Salvage Airlock (1.25 cm voxels)">4. 1.2cm</button>
-      <button class="cam-btn" onclick="cmd(105)" title="Cathedral-Filigree Astral Scepter (0.25 mm voxels)">5. 0.25mm</button>
-      <button class="cam-btn" onclick="cmd(106)" title="10-Micron Notched Golden Armillary Core!">6. 10µm</button>
-      <button class="cam-btn" onclick="cmd(107)" title="50-Nanometer Schwarz-P Gyroid Cathedral!">7. 50nm</button>
-      <button class="cam-btn" onclick="cmd(108)" title="2-Nanometer Virus-Scale Geodesic Nanocage!">8. 2nm</button>
-      <button class="cam-btn" onclick="cmd(109)" title="0.1 ÅNGSTRÖM (10 Picometers!) Sub-Atomic Covalent Crystal Lattice!">9. 0.1Å!</button>
+    <div class="sec">16-Tier Reality Warp (94.6 Gly → 0.06 ℓ_P | Keys 1–9, 0)</div>
+    <div class="btn-row-16">
+      <button class="cam-btn" onclick="cmd(100)" title="[Key 1] 94.6 Billion Light-Year Observable Universe Lyman-Alpha Cosmic Web (370 Mly voxels!)">1. 94Gly</button>
+      <button class="cam-btn" onclick="cmd(101)" title="[Key 2] 121,800 Light-Year Grand Spiral Galaxy &amp; Relativistic Quasar Jets (475 ly voxels!)">2. Galaxy</button>
+      <button class="cam-btn" onclick="cmd(102)" title="[Key 3] 205 AU Supermassive Black Hole 'Gargantua' &amp; Lensed Photon Ring (0.8 AU voxels!)">3. BlkHole</button>
+      <button class="cam-btn" onclick="cmd(103)" title="[Key 4] 1,390,000 km Full-Scale Helios Star &amp; Matrioshka Swarm (10,000 km voxels!)">4. Star</button>
+      <button class="cam-btn" onclick="cmd(104)" title="128 km Shattered Dyson Forge-Moon (500 m voxels)">Dyson</button>
+      <button class="cam-btn" onclick="cmd(105)" title="1.02 km Ring-Moon + 256m Dreadnoughts (4.0 m voxels)">4.0m</button>
+      <button class="cam-btn" onclick="cmd(106)" title="[Key 5] 16m Cratered Magma Asteroid Belt (6.25 cm voxels)">5. 6cm</button>
+      <button class="cam-btn" onclick="cmd(107)" title="3.2m Breached Salvage Airlock (1.25 cm voxels)">1.2cm</button>
+      <button class="cam-btn" onclick="cmd(108)" title="[Key 6] Cathedral-Filigree Astral Scepter (0.25 mm voxels)">6. 0.25mm</button>
+      <button class="cam-btn" onclick="cmd(109)" title="10-Micron Notched Golden Armillary Core">10µm</button>
+      <button class="cam-btn" onclick="cmd(110)" title="[Key 7] 50-Nanometer Schwarz-P Gyroid Cathedral">7. 50nm</button>
+      <button class="cam-btn" onclick="cmd(111)" title="2-Nanometer Virus-Scale Geodesic Nanocage">2nm</button>
+      <button class="cam-btn" onclick="cmd(112)" title="[Key 8] 0.1 Ångström (10 pm) Portaled Covalent Crystal Lattice">8. 0.1Å</button>
+      <button class="cam-btn" onclick="cmd(113)" title="[Key 9] 6.4 Femtometer Proton Core: 3 Valence Quarks + QCD Gluon Flux Tubes (0.025 fm voxels!)">9. Quark</button>
+      <button class="cam-btn" onclick="cmd(114)" title="5.1e-22 m Compactified 6D Calabi-Yau Closed-String Resonator (2.0 ym voxels!)">String</button>
+      <button class="cam-btn" onclick="cmd(115)" title="[Key 0] 15.8 Planck-Length Wheeler Quantum Spacetime Wormhole Foam (1.0e-36 m = 0.062 ℓ_P voxels!!)">0. Planck!</button>
     </div>
 
     <div class="sec">6-DOF Suit Frame &amp; Sever Target</div>
@@ -280,41 +286,70 @@
       }
     });
 
+    const LY_M  = 9.4607304725808e15;
+    const AU_M  = 1.495978707e11;
+    const PLK_M = 1.616255e-35;
+
     function fmtSpeed(mps) {
-      if (mps >= 1e6)       return (mps / 1000.0).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km/s';
-      if (mps >= 1000.0)    return (mps / 1000.0).toFixed(2) + ' km/s';
-      if (mps >= 1.0)       return mps.toFixed(2) + ' m/s';
-      if (mps >= 0.01)      return (mps * 100.0).toFixed(2) + ' cm/s';
-      if (mps >= 1e-4)      return (mps * 1000.0).toFixed(2) + ' mm/s';
-      if (mps >= 1e-7)      return (mps * 1e6).toFixed(2) + ' µm/s';
-      if (mps >= 1e-9)      return (mps * 1e9).toFixed(2) + ' nm/s';
-      return (mps * 1e10).toFixed(2) + ' Å/s';
+      if (mps >= LY_M * 1e9) return (mps / (LY_M * 1e9)).toFixed(2) + ' Gly/s';
+      if (mps >= LY_M * 1e6) return (mps / (LY_M * 1e6)).toFixed(2) + ' Mly/s';
+      if (mps >= LY_M * 1e3) return (mps / (LY_M * 1e3)).toFixed(2) + ' kly/s';
+      if (mps >= LY_M * 0.1) return (mps / LY_M).toFixed(2) + ' ly/s';
+      if (mps >= AU_M * 0.5) return (mps / AU_M).toFixed(2) + ' AU/s';
+      if (mps >= 299792458)  return (mps / 299792458.0).toFixed(1) + ' c';
+      if (mps >= 1e6)        return (mps / 1000.0).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km/s';
+      if (mps >= 1000.0)     return (mps / 1000.0).toFixed(2) + ' km/s';
+      if (mps >= 1.0)        return mps.toFixed(2) + ' m/s';
+      if (mps >= 0.01)       return (mps * 100.0).toFixed(2) + ' cm/s';
+      if (mps >= 1e-4)       return (mps * 1000.0).toFixed(2) + ' mm/s';
+      if (mps >= 1e-7)       return (mps * 1e6).toFixed(2) + ' µm/s';
+      if (mps >= 1e-10)      return (mps * 1e9).toFixed(2) + ' nm/s';
+      if (mps >= 1e-13)      return (mps * 1e10).toFixed(2) + ' Å/s';
+      if (mps >= 1e-18)      return (mps * 1e15).toFixed(2) + ' fm/s';
+      if (mps >= 1e-27)      return (mps * 1e24).toFixed(2) + ' ym/s';
+      return (mps / PLK_M).toFixed(2) + ' ℓ_P/s';
     }
 
-    function fmtVoxelScale(vsMm) {
-      if (vsMm <= 0.0)         return 'Deep Space Vacuum';
-      if (vsMm >= 1e9)         return (vsMm / 1e6).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km voxels (Stellar Scale)';
-      if (vsMm >= 100000.0)    return (vsMm / 1e6).toFixed(2) + ' km voxels (Planetary Scale)';
-      if (vsMm >= 1000.0)      return (vsMm / 1000.0).toFixed(2) + ' m voxels';
-      if (vsMm >= 10.0)        return (vsMm / 10.0).toFixed(2) + ' cm voxels';
-      if (vsMm >= 0.1)         return vsMm.toFixed(3) + ' mm voxels';
-      if (vsMm >= 0.0001)      return (vsMm * 1000.0).toFixed(2) + ' µm (MICRON) voxels';
-      if (vsMm >= 0.0000001)   return (vsMm * 1000000.0).toFixed(2) + ' nm (NANOMETER) voxels';
-      return (vsMm * 10000000.0).toFixed(3) + ' Å (SUB-ATOMIC) voxels!';
+    function fmtVoxelScale(vsM) {
+      if (vsM <= 0.0)        return 'Deep Space / Quantum Vacuum';
+      if (vsM >= LY_M * 1e6) return (vsM / (LY_M * 1e6)).toFixed(1) + ' Mly voxels (Cosmic Web!)';
+      if (vsM >= LY_M * 0.5) return (vsM / LY_M).toFixed(1) + ' ly voxels (Galactic Scale!)';
+      if (vsM >= AU_M * 0.05) return (vsM / AU_M).toFixed(2) + ' AU voxels (Black Hole Scale!)';
+      if (vsM >= 1e6)        return (vsM / 1e3).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km voxels (Stellar Scale)';
+      if (vsM >= 100.0)      return (vsM / 1e3).toFixed(2) + ' km voxels (Megastructure)';
+      if (vsM >= 1.0)        return vsM.toFixed(2) + ' m voxels';
+      if (vsM >= 0.01)       return (vsM * 100.0).toFixed(2) + ' cm voxels';
+      if (vsM >= 1e-4)       return (vsM * 1e3).toFixed(3) + ' mm voxels';
+      if (vsM >= 1e-7)       return (vsM * 1e6).toFixed(2) + ' µm (MICRON) voxels';
+      if (vsM >= 1e-10)      return (vsM * 1e9).toFixed(2) + ' nm (NANOMETER) voxels';
+      if (vsM >= 1e-13)      return (vsM * 1e10).toFixed(3) + ' Å (ATOMIC) voxels';
+      if (vsM >= 1e-19)      return (vsM * 1e15).toFixed(3) + ' fm (QUARK / HADRONIC) voxels!';
+      if (vsM >= 1e-28)      return vsM.toExponential(2) + ' m (CALABI-YAU STRING) voxels!';
+      return (vsM / PLK_M).toFixed(3) + ' ℓ_P (' + vsM.toExponential(1) + ' m PLANCK FOAM!!)';
     }
 
-    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsMm, flySpd, sx, sy, sz, frmInst) => {
+    function fmtCoord(px, py, pz) {
+      const r = Math.hypot(px, py, pz);
+      if (r >= LY_M * 1e8) return (r / (LY_M * 1e9)).toFixed(2) + ' Gly out';
+      if (r >= LY_M * 1e3) return (r / (LY_M * 1e3)).toFixed(1) + ' kly out';
+      if (r >= AU_M * 5.0) return (r / AU_M).toFixed(1) + ' AU out';
+      if (r >= 1e6)        return (r / 1e6).toFixed(1) + 'M km out';
+      if (r >= 2000.0)     return (r / 1e3).toFixed(1) + ' km out';
+      return '[' + px.toFixed(1) + ', ' + py.toFixed(1) + ', ' + pz.toFixed(1) + '] m';
+    }
+
+    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsM, flySpd, px, py, pz, frmInst) => {
       const boot = document.getElementById('boot');
       if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 300); }
       document.getElementById('fps-badge').textContent = fps.toFixed(0) + ' FPS';
       document.getElementById('st-kb').textContent = kb < 1024 ? (kb + ' KB') : ((kb / 1024).toFixed(2) + ' MB');
       document.getElementById('st-spd').textContent = fmtSpeed(flySpd);
-      document.getElementById('st-sec').textContent = '[' + sx + ', ' + sy + ', ' + sz + ']';
+      document.getElementById('st-sec').textContent = fmtCoord(px, py, pz);
       document.getElementById('st-frm').textContent = frmInst >= 0 ? ('Hull #' + frmInst + ' Lock') : 'Deep Space';
       document.getElementById('st-nodes').textContent = nodes.toLocaleString();
       document.getElementById('st-tlas').textContent = insts + ' inst / ' + blas + ' BLAS';
-      document.getElementById('st-scale').textContent = fmtVoxelScale(vsMm);
-      reticle.classList.toggle('hit', vsMm > 0.0);
+      document.getElementById('st-scale').textContent = fmtVoxelScale(vsM);
+      reticle.classList.toggle('hit', vsM > 0.0);
     };
 
     function syncSize() {
@@ -388,7 +423,7 @@
         boot.innerHTML =
           '<div style="max-width:520px;color:#e6eef8;">' +
             '<div style="font-size:15px;font-weight:700;color:#ff6b81;margin-bottom:8px;">WebGPU Required</div>' +
-            '<div style="color:#8a9bb5;margin-bottom:12px;">BLASTLAS Voxels raymarches a live 10¹⁸ : 1 BLAS/TLAS 64-tree directly on the GPU via WebGPU.<br/>Open in a recent desktop Chrome, Edge, Brave, or Safari 18+ browser with WebGPU enabled.</div>' +
+            '<div style="color:#8a9bb5;margin-bottom:12px;">BLASTLAS Voxels raymarches a live 10⁶³ : 1 BLAS/TLAS 64-tree directly on the GPU via WebGPU.<br/>Open in a recent desktop Chrome, Edge, Brave, or Safari 18+ browser with WebGPU enabled.</div>' +
             '<a href="../">← Back to sqrew.github.io</a>' +
           '</div>';
       }
