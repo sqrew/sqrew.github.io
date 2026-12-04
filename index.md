@@ -26,6 +26,13 @@ title: Home
 
 <div class="card-grid">
   <div class="project-card highlight">
+    <h3><a href="blastlas-voxels/">BLASTLAS Voxels</a></h3>
+    <p class="card-tech">Carp · WebGPU · WebAssembly</p>
+    <p>Real-time 10¹⁸ : 1 exa-scale 6-DOF voxel sandbox compiled from Carp Lisp. Unrestricted 128-bit free-fly from a 1.4M km Dyson star down to 0.1 Ångström covalent atoms in one 20 MB Copy-on-Write 64-tree pool, with analytic B-spline SDFs, topological severing, and Dzhanibekov rigid-body fracture.</p>
+    <a href="blastlas-voxels/" class="card-link">Run Demo →</a>
+  </div>
+
+  <div class="project-card highlight">
     <h3><a href="slinks/">SLINKS</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
     <p>Real-time 3D GPU artificial life arena and Shadow-of-the-Colossus boss raid compiled from Carp Lisp. 96-node XPBD skeletons, Wolff/Davis bone &amp; muscle growth, 512-rollout MPPI foresight, Spinal MLPs, and 55m Leviathan worms.</p>

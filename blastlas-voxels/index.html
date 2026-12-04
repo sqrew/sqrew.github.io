@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>BLASTLAS Voxels — Exa-Scale 6-DOF BLAS/TLAS Sandbox</title>
+  <meta name="description" content="Real-time 10^18:1 exa-scale 6-DOF GPU voxel sandbox compiled from Carp Lisp to WebAssembly + WebGPU. 1.4M km Dyson star down to 0.1 Ångström covalent atoms in one CoW 64-tree pool." />
+  <style>
+    :root {
+      --bg: rgba(11, 14, 22, 0.82);
+      --border: rgba(120, 165, 220, 0.22);
+      --accent: #38e8b8;
+      --accent2: #a875ff;
+      --text: #e6eef8;
+      --muted: #8a9bb5;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #05070d; color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      touch-action: none; overscroll-behavior: none;
+    }
+    #canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      display: block; outline: none;
+    }
+    #hud {
+      position: fixed; top: 14px; left: 14px; width: 344px;
+      max-height: calc(100vh - 28px); overflow-y: auto;
+      background: var(--bg); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 14px; box-shadow: 0 12px 38px rgba(0,0,0,0.55);
+      z-index: 10; font-size: 12px;
+    }
+    .title-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .title { font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+    .badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 99px;
+      background: rgba(56, 232, 184, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 232, 184, 0.35);
+    }
+    .sub { color: var(--muted); font-size: 11px; line-height: 1.35; margin-bottom: 10px; }
+    .telem {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(5, 8, 15, 0.65); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 8px 9px; margin-bottom: 11px;
+    }
+    .stat-k { font-size: 10px; color: var(--muted); }
+    .stat-v { font-size: 12px; font-weight: 700; color: #fff; margin-top: 1px; }
+    .stat-v.hi { color: var(--accent); }
+    .sec {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin: 10px 0 5px;
+    }
+    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .btn-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .btn-row-10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    button {
+      background: rgba(255,255,255,0.05); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 7px;
+      padding: 6px 4px; font-family: inherit; font-size: 10.5px;
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    button:hover { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.25); }
+    button.active {
+      background: rgba(56, 232, 184, 0.18); color: var(--accent);
+      border-color: rgba(56, 232, 184, 0.55); font-weight: 700;
+    }
+    button.cam-btn {
+      background: rgba(168, 117, 255, 0.12); border-color: rgba(168, 117, 255, 0.32);
+    }
+    button.cam-btn:hover { background: rgba(168, 117, 255, 0.24); }
+    .slider-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 6px 0;
+    }
+    .slider-row label { color: var(--text); font-size: 11px; white-space: nowrap; }
+    .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+    .toggles { display: flex; gap: 6px; margin-top: 7px; }
+    .toggles button { flex: 1; }
+    .hint {
+      margin-top: 10px; padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted); font-size: 10.5px; line-height: 1.45;
+    }
+    .hint b { color: #d5e3f7; }
+    #boot {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px;
+      padding: 24px; text-align: center; line-height: 1.55;
+      background: #05070d; color: var(--accent); font-size: 13px; z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+    #boot a { color: var(--accent); text-decoration: underline; }
+    #reticle {
+      position: fixed; left: 50%; top: 50%; width: 20px; height: 20px;
+      transform: translate(-50%, -50%); pointer-events: none; z-index: 8;
+      opacity: 0; transition: opacity 0.12s ease;
+    }
+    #reticle::before, #reticle::after {
+      content: ''; position: absolute; background: rgba(230, 238, 248, 0.78);
+      box-shadow: 0 0 6px rgba(0,0,0,0.85);
+    }
+    #reticle::before { left: 9px; top: 2px; width: 2px; height: 16px; }
+    #reticle::after  { left: 2px; top: 9px; width: 16px; height: 2px; }
+    #reticle.hit::before, #reticle.hit::after { background: var(--accent); box-shadow: 0 0 8px rgba(56,232,184,0.85); }
+    @media (max-width: 760px) {
+      #hud { width: calc(100vw - 20px); left: 10px; top: 10px; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="boot">Building 128-Bit 6-DOF Exa-Scale (10^18 : 1) Universe — 1.4M km Star down to 0.1 Ångström Crystal...</div>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="reticle"></div>
+
+  <div id="hud">
+    <div class="title-row">
+      <span class="title">blastlas_voxels // 6-DOF</span>
+      <span class="badge" id="fps-badge">-- FPS</span>
+    </div>
+    <div class="sub">
+      Unrestricted <b>128-bit</b> (<b>i64 sector</b> + <b>f64</b>) 6-DOF free-fly across <b>10¹⁸ : 1</b>.
+    </div>
+
+    <div class="telem">
+      <div>
+        <div class="stat-k">LIVE POOL VRAM</div>
+        <div class="stat-v hi" id="st-kb">-- KB</div>
+      </div>
+      <div>
+        <div class="stat-k">THRUSTER SPEED (SCROLL)</div>
+        <div class="stat-v hi" id="st-spd">-- m/s</div>
+      </div>
+      <div>
+        <div class="stat-k">1024m SECTOR [i64]</div>
+        <div class="stat-v" id="st-sec">[0, 0, 0]</div>
+      </div>
+      <div>
+        <div class="stat-k">INERTIAL FRAME</div>
+        <div class="stat-v" id="st-frm">Co-Moving</div>
+      </div>
+      <div>
+        <div class="stat-k">LIVE NODE64s</div>
+        <div class="stat-v" id="st-nodes">--</div>
+      </div>
+      <div>
+        <div class="stat-k">TLAS / CoW BLAS</div>
+        <div class="stat-v" id="st-tlas">-- / --</div>
+      </div>
+      <div style="grid-column: span 2;">
+        <div class="stat-k">CROSSHAIR VOXEL SCALE</div>
+        <div class="stat-v hi" id="st-scale">Aim at an object...</div>
+      </div>
+    </div>
+
+    <div class="sec">Scale Warp + Speed Gear Presets (Keys 0 – 9)</div>
+    <div class="btn-row-10">
+      <button class="cam-btn" onclick="cmd(100)" title="1,390,000 km Full-Scale Helios Star & Matrioshka Swarm (10,000 km voxels!)">0. Star</button>
+      <button class="cam-btn" onclick="cmd(101)" title="128 km Shattered Dyson Forge-Moon (500 m voxels)">1. 500m</button>
+      <button class="cam-btn" onclick="cmd(102)" title="1.02 km Ring-Moon + 256m Dreadnoughts (4.0 m voxels)">2. 4.0m</button>
+      <button class="cam-btn" onclick="cmd(103)" title="16m Cratered Magma Asteroid Belt (6.25 cm voxels)">3. 6cm</button>
+      <button class="cam-btn" onclick="cmd(104)" title="3.2m Breached Salvage Airlock (1.25 cm voxels)">4. 1.2cm</button>
+      <button class="cam-btn" onclick="cmd(105)" title="Cathedral-Filigree Astral Scepter (0.25 mm voxels)">5. 0.25mm</button>
+      <button class="cam-btn" onclick="cmd(106)" title="10-Micron Notched Golden Armillary Core!">6. 10µm</button>
+      <button class="cam-btn" onclick="cmd(107)" title="50-Nanometer Schwarz-P Gyroid Cathedral!">7. 50nm</button>
+      <button class="cam-btn" onclick="cmd(108)" title="2-Nanometer Virus-Scale Geodesic Nanocage!">8. 2nm</button>
+      <button class="cam-btn" onclick="cmd(109)" title="0.1 ÅNGSTRÖM (10 Picometers!) Sub-Atomic Covalent Crystal Lattice!">9. 0.1Å!</button>
+    </div>
+
+    <div class="sec">6-DOF Suit Frame &amp; Sever Target</div>
+    <div class="btn-row-4">
+      <button class="cam-btn" onclick="cmd(8)" title="Warp to spinning Salvage Tri-Truss — sever its struts with RMB for live Dzhanibekov flips! (Key T)">Truss (T)</button>
+      <button onclick="cmd(5)" title="Match inertial velocity to object under crosshair (Key F)">Match (F)</button>
+      <button onclick="cmd(7)" title="Unmatch into pure Deep-Space inertial frame (Key G)">Space (G)</button>
+      <button onclick="cmd(6)" title="Level camera roll horizon cleanly to +Y (Key R)">Level (R)</button>
+    </div>
+
+    <div class="sec">Surface Geometry &amp; Shading (A/B Proof)</div>
+    <div class="btn-row" id="shade-group">
+      <button class="active" data-v="0" onclick="setGroup('shade-group', 0, 0)" title="Zero-voxel C^1 Quadratic B-Spline + 4-octave analytic 3D cleavage SDF">Analytic SDF</button>
+      <button data-v="1" onclick="setGroup('shade-group', 0, 1)" title="Raw binary voxel cubes (1-click A/B silhouette proof!)">Lego Cubes</button>
+      <button data-v="2" onclick="setGroup('shade-group', 0, 2)" title="Ray traversal step count &amp; LOD heatmap">Step Heat</button>
+    </div>
+
+    <div class="sec">Left-Click Tool (Key V Cycles | RMB Carves &amp; Severs!)</div>
+    <div class="btn-row-5" id="tool-group">
+      <button class="active" data-v="0" onclick="setGroup('tool-group', 1, 0)">Fly</button>
+      <button data-v="1" onclick="setGroup('tool-group', 1, 1)">Carve</button>
+      <button data-v="2" onclick="setGroup('tool-group', 1, 2)">+Gold</button>
+      <button data-v="3" onclick="setGroup('tool-group', 1, 3)">+Gem</button>
+      <button data-v="4" onclick="setGroup('tool-group', 1, 4)" title="6-DOF Kinetic Punt Impulse (or press Key B anytime!)">Punt (B)</button>
+    </div>
+
+    <div class="slider-row">
+      <label>Brush Size</label>
+      <input type="range" min="0.25" max="3.5" step="0.05" value="1.0" oninput="setP(2, parseFloat(this.value))" />
+    </div>
+    <div class="slider-row">
+      <label>Analytic Crag</label>
+      <input type="range" min="0.0" max="2.0" step="0.05" value="1.0" oninput="setP(6, parseFloat(this.value))" />
+    </div>
+
+    <div class="toggles">
+      <button id="btn-shad" class="active" onclick="togBtn('btn-shad', 4)">Shadows</button>
+      <button id="btn-lod" class="active" onclick="togBtn('btn-lod', 3)" title="Stop descending 64-tree as soon as child block <= 1 screen pixel (CLZ log4 cutoff)">Cone LOD</button>
+      <button id="btn-pause" onclick="togBtn('btn-pause', 7)">Pause</button>
+      <button onclick="cmd(4)">Reset</button>
+    </div>
+
+    <div class="hint">
+      <b>Click Canvas</b> for FPS mouselook (<b>Esc</b> unlocks). <b>T</b> warps to spinning <b>Salvage Tri-Truss</b>: <b>RMB</b> severs struts into live 6-DOF fragments + Dzhanibekov flips, <b>B</b> fires a <b>Kinetic Punt</b>, <b>Scroll</b> shifts speed!
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const hud = document.getElementById('hud');
+    const reticle = document.getElementById('reticle');
+    let ready = false;
+    let curTool = 0;
+    let mouseMask = 0;
+
+    function setP(id, v) { if (ready && Module._demo_set_param) Module._demo_set_param(id, v); }
+    function cmd(c)      { if (ready && Module._demo_trigger_cmd) Module._demo_trigger_cmd(c); }
+
+    function setGroup(gid, paramId, val) {
+      if (paramId === 1) curTool = val;
+      document.querySelectorAll('#' + gid + ' button').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.dataset.v) === val);
+      });
+      setP(paramId, val);
+    }
+
+    function togBtn(bid, paramId) {
+      const b = document.getElementById(bid);
+      const on = !b.classList.contains('active');
+      b.classList.toggle('active', on);
+      setP(paramId, on ? 1.0 : 0.0);
+    }
+
+    hud.addEventListener('pointerenter', () => setP(8, 1.0));
+    hud.addEventListener('pointerleave', () => setP(8, 0.0));
+
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) mouseMask |= 1;
+      if (e.button === 2) mouseMask |= 2;
+      setP(16, mouseMask);
+      if (e.button === 0 && curTool === 0 && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+        canvas.requestPointerLock();
+      }
+    });
+    window.addEventListener('mouseup', e => {
+      if (e.button === 0) mouseMask &= ~1;
+      if (e.button === 2) mouseMask &= ~2;
+      setP(16, mouseMask);
+    });
+    document.addEventListener('pointerlockchange', () => {
+      const locked = (document.pointerLockElement === canvas);
+      mouseMask = 0;
+      setP(16, 0);
+      setP(15, locked ? 1.0 : 0.0);
+      reticle.style.opacity = locked ? '1' : '0';
+    });
+    document.addEventListener('mousemove', e => {
+      if (document.pointerLockElement === canvas) {
+        setP(13, e.movementX || 0);
+        setP(14, e.movementY || 0);
+      }
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'v' || e.key === 'V') {
+        setGroup('tool-group', 1, (curTool + 1) % 5);
+      }
+    });
+
+    function fmtSpeed(mps) {
+      if (mps >= 1e6)       return (mps / 1000.0).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km/s';
+      if (mps >= 1000.0)    return (mps / 1000.0).toFixed(2) + ' km/s';
+      if (mps >= 1.0)       return mps.toFixed(2) + ' m/s';
+      if (mps >= 0.01)      return (mps * 100.0).toFixed(2) + ' cm/s';
+      if (mps >= 1e-4)      return (mps * 1000.0).toFixed(2) + ' mm/s';
+      if (mps >= 1e-7)      return (mps * 1e6).toFixed(2) + ' µm/s';
+      if (mps >= 1e-9)      return (mps * 1e9).toFixed(2) + ' nm/s';
+      return (mps * 1e10).toFixed(2) + ' Å/s';
+    }
+
+    function fmtVoxelScale(vsMm) {
+      if (vsMm <= 0.0)         return 'Deep Space Vacuum';
+      if (vsMm >= 1e9)         return (vsMm / 1e6).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km voxels (Stellar Scale)';
+      if (vsMm >= 100000.0)    return (vsMm / 1e6).toFixed(2) + ' km voxels (Planetary Scale)';
+      if (vsMm >= 1000.0)      return (vsMm / 1000.0).toFixed(2) + ' m voxels';
+      if (vsMm >= 10.0)        return (vsMm / 10.0).toFixed(2) + ' cm voxels';
+      if (vsMm >= 0.1)         return vsMm.toFixed(3) + ' mm voxels';
+      if (vsMm >= 0.0001)      return (vsMm * 1000.0).toFixed(2) + ' µm (MICRON) voxels';
+      if (vsMm >= 0.0000001)   return (vsMm * 1000000.0).toFixed(2) + ' nm (NANOMETER) voxels';
+      return (vsMm * 10000000.0).toFixed(3) + ' Å (SUB-ATOMIC) voxels!';
+    }
+
+    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsMm, flySpd, sx, sy, sz, frmInst) => {
+      const boot = document.getElementById('boot');
+      if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 300); }
+      document.getElementById('fps-badge').textContent = fps.toFixed(0) + ' FPS';
+      document.getElementById('st-kb').textContent = kb < 1024 ? (kb + ' KB') : ((kb / 1024).toFixed(2) + ' MB');
+      document.getElementById('st-spd').textContent = fmtSpeed(flySpd);
+      document.getElementById('st-sec').textContent = '[' + sx + ', ' + sy + ', ' + sz + ']';
+      document.getElementById('st-frm').textContent = frmInst >= 0 ? ('Hull #' + frmInst + ' Lock') : 'Deep Space';
+      document.getElementById('st-nodes').textContent = nodes.toLocaleString();
+      document.getElementById('st-tlas').textContent = insts + ' inst / ' + blas + ' BLAS';
+      document.getElementById('st-scale').textContent = fmtVoxelScale(vsMm);
+      reticle.classList.toggle('hit', vsMm > 0.0);
+    };
+
+    function syncSize() {
+      const cssW = Math.max(64, window.innerWidth);
+      const cssH = Math.max(64, window.innerHeight);
+      const maxPx = 1440 * 810;
+      const scale = Math.min(1.0, Math.sqrt(maxPx / (cssW * cssH)));
+      const w = Math.max(64, Math.floor(cssW * scale));
+      const h = Math.max(64, Math.floor(cssH * scale));
+      canvas.width = w;
+      canvas.height = h;
+      if (ready && Module._demo_resize_canvas) Module._demo_resize_canvas(w, h);
+    }
+    window.addEventListener('resize', syncSize);
+
+    let touches = new Map();
+    let prevPinchDist = 0, prevMidX = 0, prevMidY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if (touches.size >= 2) {
+        setP(10, 1.0);
+        const pts = [...touches.values()];
+        prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        prevMidX = 0.5 * (pts[0].x + pts[1].x);
+        prevMidY = 0.5 * (pts[0].y + pts[1].y);
+      }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if (touches.size >= 2) {
+        const pts = [...touches.values()];
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const mx = 0.5 * (pts[0].x + pts[1].x);
+        const my = 0.5 * (pts[0].y + pts[1].y);
+        if (prevPinchDist > 8) setP(9, (d - prevPinchDist) * 0.035);
+        setP(11, mx - prevMidX);
+        setP(12, my - prevMidY);
+        prevPinchDist = d; prevMidX = mx; prevMidY = my;
+      }
+    });
+    function endTouch(e) {
+      touches.delete(e.pointerId);
+      if (touches.size < 2) { prevPinchDist = 0; if (touches.size === 0) setP(10, 0.0); }
+    }
+    canvas.addEventListener('pointerup', endTouch);
+    canvas.addEventListener('pointercancel', endTouch);
+
+    window.addEventListener('pagehide', () => {
+      if (ready && Module._demo_shutdown_wgpu) Module._demo_shutdown_wgpu();
+    });
+    window.addEventListener('beforeunload', () => {
+      if (ready && Module._demo_shutdown_wgpu) Module._demo_shutdown_wgpu();
+    });
+
+    const buildStamp = Date.now();
+    var Module = {
+      canvas: canvas,
+      locateFile: function(path) {
+        return path + '?v=' + buildStamp;
+      },
+      onRuntimeInitialized: function() {
+        ready = true;
+        syncSize();
+      }
+    };
+
+    if (!navigator.gpu) {
+      const boot = document.getElementById('boot');
+      if (boot) {
+        boot.innerHTML =
+          '<div style="max-width:520px;color:#e6eef8;">' +
+            '<div style="font-size:15px;font-weight:700;color:#ff6b81;margin-bottom:8px;">WebGPU Required</div>' +
+            '<div style="color:#8a9bb5;margin-bottom:12px;">BLASTLAS Voxels raymarches a live 10¹⁸ : 1 BLAS/TLAS 64-tree directly on the GPU via WebGPU.<br/>Open in a recent desktop Chrome, Edge, Brave, or Safari 18+ browser with WebGPU enabled.</div>' +
+            '<a href="../">← Back to sqrew.github.io</a>' +
+          '</div>';
+      }
+    } else {
+      navigator.gpu.requestAdapter().then(adapter => {
+        if (!adapter) {
+          const boot = document.getElementById('boot');
+          if (boot) {
+            boot.innerHTML =
+              '<div style="max-width:520px;color:#e6eef8;">' +
+                '<div style="font-size:15px;font-weight:700;color:#ff6b81;margin-bottom:8px;">No WebGPU Adapter Available</div>' +
+                '<div style="color:#8a9bb5;margin-bottom:12px;">Your browser exposes <code>navigator.gpu</code>, but no GPU adapter could be acquired (on Linux Chromium, check <code>chrome://flags/#enable-unsafe-webgpu</code> + Vulkan).</div>' +
+                '<a href="../">← Back to sqrew.github.io</a>' +
+              '</div>';
+          }
+          return;
+        }
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'index.js?v=' + buildStamp;
+        document.body.appendChild(s);
+      });
+    }
+  </script>
+</body>
+</html>
