@@ -180,9 +180,10 @@
       <button class="cam-btn" onclick="cmd(115)" title="[Key 0] 15.8 Planck-Length Wheeler Quantum Spacetime Wormhole Foam (1.0e-36 m = 0.062 ℓ_P voxels!!)">0. Planck!</button>
     </div>
 
-    <div class="sec">6-DOF Suit Frame &amp; Sever Target</div>
-    <div class="btn-row-4">
-      <button class="cam-btn" onclick="cmd(8)" title="Warp to spinning Salvage Tri-Truss — sever its struts with RMB for live Dzhanibekov flips! (Key T)">Truss (T)</button>
+    <div class="sec">6-DOF Suit Frame, Mag-Boots &amp; Sever Target</div>
+    <div class="btn-row-5">
+      <button class="cam-btn" onclick="cmd(8)" title="Warp to spinning Salvage Tri-Truss — slice its struts with the Laser Lance for live Dzhanibekov flips! (Key T)">Truss (T)</button>
+      <button id="btn-boots" onclick="cmd(9)" title="Mag-Boots / Planetary Walk Toggle (Key M): Snap 'down' to local SOI parent gravity, walk curved worlds with WASD + Space jump, and watch binary shards orbit overhead!">Boots (M)</button>
       <button onclick="cmd(5)" title="Match inertial velocity to object under crosshair (Key F)">Match (F)</button>
       <button onclick="cmd(7)" title="Unmatch into pure Deep-Space inertial frame (Key G)">Space (G)</button>
       <button onclick="cmd(6)" title="Level camera roll horizon cleanly to +Y (Key R)">Level (R)</button>
@@ -195,13 +196,15 @@
       <button data-v="2" onclick="setGroup('shade-group', 0, 2)" title="Ray traversal step count &amp; LOD heatmap">Step Heat</button>
     </div>
 
-    <div class="sec">Left-Click Tool (Key V Cycles | RMB Carves &amp; Severs!)</div>
-    <div class="btn-row-5" id="tool-group">
+    <div class="sec">Left-Click Tool (Key V Cycles | Hold RMB = Laser Lance!)</div>
+    <div class="btn-row" id="tool-group">
       <button class="active" data-v="0" onclick="setGroup('tool-group', 1, 0)">Fly</button>
-      <button data-v="1" onclick="setGroup('tool-group', 1, 1)">Carve</button>
+      <button data-v="1" onclick="setGroup('tool-group', 1, 1)" title="Continuous Swept 3D Laser Beam Cutter (or hold RMB anytime!): Slices razor-clean planar slots with incandescent molten/plasma rims; Shift = Cyan Plasma!">Laser</button>
       <button data-v="2" onclick="setGroup('tool-group', 1, 2)">+Gold</button>
       <button data-v="3" onclick="setGroup('tool-group', 1, 3)">+Gem</button>
       <button data-v="4" onclick="setGroup('tool-group', 1, 4)" title="6-DOF Kinetic Punt Impulse (or press Key B anytime!)">Punt (B)</button>
+      <button data-v="5" onclick="setGroup('tool-group', 1, 5)" title="6-DOF Tractor Sling: Hold LMB (or Key X anytime!) to grab, Scroll to reel, push gently to Smoosh &amp; Fuse, or whip / tap B to Smash!">Grab (X)</button>
+      <button data-v="6" onclick="setGroup('tool-group', 1, 6)" title="Zero-VRAM TLAS Scale Beam: Hold LMB (or Shift+Z) to Grow, Shift+LMB (or Key Z) to Shrink — works while holding objects with X too!">Scale (Z)</button>
     </div>
 
     <div class="slider-row">
@@ -221,7 +224,7 @@
     </div>
 
     <div class="hint">
-      <b>Click Canvas</b> for FPS mouselook (<b>Esc</b> unlocks). <b>T</b> warps to spinning <b>Salvage Tri-Truss</b>: <b>RMB</b> severs struts into live 6-DOF fragments + Dzhanibekov flips, <b>B</b> fires a <b>Kinetic Punt</b>, <b>Scroll</b> shifts speed!
+      <b>Click Canvas</b> for FPS mouselook (<b>Esc</b> unlocks). Hold <b>RMB</b> (or <b>Laser</b>) to slice hulls with the <b>Swept Plasma Lance</b>, tap <b>M</b> for <b>Mag-Boots</b> planetary walk, hold <b>X</b> to <b>Grab</b>, <b>Z</b> / <b>Shift+Z</b> to <b>Shrink / Grow</b>!
     </div>
   </div>
 
@@ -282,7 +285,7 @@
     });
     window.addEventListener('keydown', e => {
       if (e.key === 'v' || e.key === 'V') {
-        setGroup('tool-group', 1, (curTool + 1) % 5);
+        setGroup('tool-group', 1, (curTool + 1) % 7);
       }
     });
 
@@ -338,14 +341,18 @@
       return '[' + px.toFixed(1) + ', ' + py.toFixed(1) + ', ' + pz.toFixed(1) + '] m';
     }
 
-    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsM, flySpd, px, py, pz, frmInst) => {
+    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsM, flySpd, px, py, pz, frmInst, magBoots) => {
       const boot = document.getElementById('boot');
       if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 300); }
       document.getElementById('fps-badge').textContent = fps.toFixed(0) + ' FPS';
       document.getElementById('st-kb').textContent = kb < 1024 ? (kb + ' KB') : ((kb / 1024).toFixed(2) + ' MB');
       document.getElementById('st-spd').textContent = fmtSpeed(flySpd);
       document.getElementById('st-sec').textContent = fmtCoord(px, py, pz);
-      document.getElementById('st-frm').textContent = frmInst >= 0 ? ('Hull #' + frmInst + ' Lock') : 'Deep Space';
+      document.getElementById('st-frm').textContent = magBoots
+        ? ('Mag-Boots #' + frmInst)
+        : (frmInst >= 0 ? ('Hull #' + frmInst + ' Lock') : 'Deep Space');
+      const bb = document.getElementById('btn-boots');
+      if (bb) bb.classList.toggle('active', !!magBoots);
       document.getElementById('st-nodes').textContent = nodes.toLocaleString();
       document.getElementById('st-tlas').textContent = insts + ' inst / ' + blas + ' BLAS';
       document.getElementById('st-scale').textContent = fmtVoxelScale(vsM);
