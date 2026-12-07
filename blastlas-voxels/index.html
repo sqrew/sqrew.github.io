@@ -155,6 +155,10 @@
         <div class="stat-v" id="st-tlas">-- / --</div>
       </div>
       <div style="grid-column: span 2;">
+        <div class="stat-k">3D BITFLAG WATOR (OCC / SLEEP)</div>
+        <div class="stat-v hi" id="st-wat">0 vox · SLEEP (0ms)</div>
+      </div>
+      <div style="grid-column: span 2;">
         <div class="stat-k">CROSSHAIR VOXEL SCALE</div>
         <div class="stat-v hi" id="st-scale">Aim at an object...</div>
       </div>
@@ -197,14 +201,15 @@
     </div>
 
     <div class="sec">Left-Click Tool (Key V Cycles | Hold RMB = Laser Lance!)</div>
-    <div class="btn-row" id="tool-group">
+    <div class="btn-row-4" id="tool-group">
       <button class="active" data-v="0" onclick="setGroup('tool-group', 1, 0)">Fly</button>
-      <button data-v="1" onclick="setGroup('tool-group', 1, 1)" title="Continuous Swept 3D Laser Beam Cutter (or hold RMB anytime!): Slices razor-clean planar slots with incandescent molten/plasma rims; Shift = Cyan Plasma!">Laser</button>
+      <button data-v="1" onclick="setGroup('tool-group', 1, 1)" title="Continuous Swept 3D Laser Beam Cutter (or hold RMB anytime!): Slices razor-clean planar slots, boils water trenches &amp; breaches crater dams!">Laser</button>
       <button data-v="2" onclick="setGroup('tool-group', 1, 2)">+Gold</button>
       <button data-v="3" onclick="setGroup('tool-group', 1, 3)">+Gem</button>
       <button data-v="4" onclick="setGroup('tool-group', 1, 4)" title="6-DOF Kinetic Punt Impulse (or press Key B anytime!)">Punt (B)</button>
       <button data-v="5" onclick="setGroup('tool-group', 1, 5)" title="6-DOF Tractor Sling: Hold LMB (or Key X anytime!) to grab, Scroll to reel, push gently to Smoosh &amp; Fuse, or whip / tap B to Smash!">Grab (X)</button>
-      <button data-v="6" onclick="setGroup('tool-group', 1, 6)" title="Zero-VRAM TLAS Scale Beam: Hold LMB (or Shift+Z) to Grow, Shift+LMB (or Key Z) to Shrink — works while holding objects with X too!">Scale (Z)</button>
+      <button data-v="6" onclick="setGroup('tool-group', 1, 6)" title="Zero-VRAM TLAS Scale Beam: Hold LMB (or Shift+Z) to Grow, Shift+LMB (or Key Z) to Shrink — scales oceans &amp; moons in lockstep!">Scale (Z)</button>
+      <button data-v="7" onclick="setGroup('tool-group', 1, 7)" title="3D Bitflag Volfog Wator Hose (or hold Key H anytime!): Pours u64 occupancy + sleep-bitflag water that flows into craters &amp; sleeps at 0.0 ms!">Water (H)</button>
     </div>
 
     <div class="slider-row">
@@ -220,11 +225,12 @@
       <button id="btn-shad" class="active" onclick="togBtn('btn-shad', 4)">Shadows</button>
       <button id="btn-lod" class="active" onclick="togBtn('btn-lod', 3)" title="Stop descending 64-tree as soon as child block <= 1 screen pixel (CLZ log4 cutoff)">Cone LOD</button>
       <button id="btn-pause" onclick="togBtn('btn-pause', 7)">Pause</button>
+      <button onclick="cmd(10)" title="Drain &amp; recycle all 3D bitflag Wator volumes across the universe">Drain</button>
       <button onclick="cmd(4)">Reset</button>
     </div>
 
     <div class="hint">
-      <b>Click Canvas</b> for FPS mouselook (<b>Esc</b> unlocks). Hold <b>RMB</b> (or <b>Laser</b>) to slice hulls with the <b>Swept Plasma Lance</b>, tap <b>M</b> for <b>Mag-Boots</b> planetary walk, hold <b>X</b> to <b>Grab</b>, <b>Z</b> / <b>Shift+Z</b> to <b>Shrink / Grow</b>!
+      <b>Click Canvas</b> for FPS mouselook (<b>Esc</b> unlocks). Hold <b>H</b> to hose <b>3D Volfog Wator</b>, <b>RMB</b> (or <b>Laser</b>) to slice hulls &amp; breach crater lakes, tap <b>M</b> for <b>Mag-Boots</b>, <b>X</b> to <b>Grab</b>, <b>Z</b> / <b>Shift+Z</b> to <b>Scale</b>!
     </div>
   </div>
 
@@ -285,7 +291,7 @@
     });
     window.addEventListener('keydown', e => {
       if (e.key === 'v' || e.key === 'V') {
-        setGroup('tool-group', 1, (curTool + 1) % 7);
+        setGroup('tool-group', 1, (curTool + 1) % 8);
       }
     });
 
@@ -341,7 +347,7 @@
       return '[' + px.toFixed(1) + ', ' + py.toFixed(1) + ', ' + pz.toFixed(1) + '] m';
     }
 
-    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsM, flySpd, px, py, pz, frmInst, magBoots) => {
+    window.demo_on_stats = (fps, kb, nodes, insts, blas, vsM, flySpd, px, py, pz, frmInst, magBoots, watVox, watAwk) => {
       const boot = document.getElementById('boot');
       if (boot) { boot.style.opacity = '0'; setTimeout(() => boot.remove(), 300); }
       document.getElementById('fps-badge').textContent = fps.toFixed(0) + ' FPS';
@@ -355,6 +361,20 @@
       if (bb) bb.classList.toggle('active', !!magBoots);
       document.getElementById('st-nodes').textContent = nodes.toLocaleString();
       document.getElementById('st-tlas').textContent = insts + ' inst / ' + blas + ' BLAS';
+      const sw = document.getElementById('st-wat');
+      if (sw) {
+        const vStr = (watVox || 0) >= 10000 ? (((watVox || 0) / 1000).toFixed(1) + 'k') : (watVox || 0).toLocaleString();
+        if (!watVox) {
+          sw.textContent = '0 vox (dry)';
+          sw.style.color = '#8a9bb5';
+        } else if (watAwk > 0) {
+          sw.textContent = vStr + ' vox · ' + watAwk + ' AWAKE bricks';
+          sw.style.color = '#38d8ff';
+        } else {
+          sw.textContent = vStr + ' vox · ASLEEP (0.00 ms)';
+          sw.style.color = '#38e8b8';
+        }
+      }
       document.getElementById('st-scale').textContent = fmtVoxelScale(vsM);
       reticle.classList.toggle('hit', vsM > 0.0);
     };

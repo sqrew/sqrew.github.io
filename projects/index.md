@@ -28,7 +28,7 @@ title: Projects
   <div class="project-card highlight">
     <h3><a href="../blastlas-voxels/">BLASTLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
-    <p>Real-time 10⁶³ : 1 full-reality 6-DOF voxel sandbox compiled from Carp Lisp. Sterbenz-exact 5-tier free-fly across 16 simultaneous scales (94.6B ly Cosmic Web down to 0.06 ℓ<sub>P</sub> Planck foam) with Hill SOI gravity, telescoping micro-pocket plugs, zero-VRAM Scale Beam, 6-DOF tractor fusion, and Dzhanibekov severing.</p>
+    <p>Real-time 10⁶³ : 1 full-reality 6-DOF voxel sandbox compiled from Carp Lisp. Sterbenz-exact 5-tier free-fly &amp; Mag-Boots across 16 simultaneous scales (94.6B ly Cosmic Web down to 0.06 ℓ<sub>P</sub> Planck foam) with 3D bitflag Volfog Wator, swept Laser Lance slicing, zero-VRAM Scale Beam, tractor fusion, and Hill SOI gravity.</p>
     <a href="../blastlas-voxels/" class="card-link">Run Demo →</a>
   </div>
 
