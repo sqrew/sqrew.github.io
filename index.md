@@ -26,6 +26,13 @@ title: Home
 
 <div class="card-grid">
   <div class="project-card highlight">
+    <h3><a href="tmblas-voxels/">TMBLAS Voxels</a></h3>
+    <p class="card-tech">Carp · WebGPU · WebAssembly</p>
+    <p>Bi-infinite multiscale (64m Geode down to 10<sup>-60</sup>m Trans-Planck Astrolabe) 6-DOF voxel, fluid &amp; PDE sandbox compiled from Carp Lisp. 80-byte CWBVH8 raymarching, 16-byte 1.07B-voxel cyclic HashDAG Menger fractals, Dual-Tree FMM + O(1) Taylor fields, co-moving Equivalence-Principle pockets, topological 6-DOF voxel fracture, 3D Kelvin vortex rings, and GPU-resident D3Q19 LBM/FVM refractive water, magma &amp; boiling steam.</p>
+    <a href="tmblas-voxels/" class="card-link">Run Demo →</a>
+  </div>
+
+  <div class="project-card highlight">
     <h3><a href="blastlas-voxels/">BLASTLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
     <p>Real-time 10⁶³ : 1 full-reality 6-DOF voxel sandbox compiled from Carp Lisp. Sterbenz-exact 5-tier free-fly &amp; Mag-Boots across 16 simultaneous scales (94.6B ly Cosmic Web down to 0.06 ℓ<sub>P</sub> Planck foam) with 3D bitflag Volfog Wator, swept Laser Lance slicing, zero-VRAM Scale Beam, tractor fusion, and Hill SOI gravity.</p>
