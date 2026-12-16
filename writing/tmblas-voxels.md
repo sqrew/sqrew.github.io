@@ -189,7 +189,7 @@ Each `u32` directory entry reserves its top two bits for sparse folding, while e
 
 Historically, adding a new 3D continuum solver to a WebGPU engine meant writing and debugging ~1,500 lines of boilerplate twice: once in C for native tests/CPU coupling, and once in WGSL with manual `var<workgroup>` halo apron loading, boundary conditions, ping-pong bind groups, and workgroup reductions.
 
-`carp-pde` turns the PDE law itself into a declarative Lisp macro (`defpde`) and multi-stage solver macro (`defpipeline`):
+`carp-pde` ([companion compiler write-up](carp-pde)) turns the PDE law itself into a declarative Lisp macro (`defpde`) and multi-stage solver macro (`defpipeline`):
 
 ```clojure
 ;; 1:1 Voxel-Resolution Solid Circuit Ohm's-Law + I^2*R Joule Heating + Fourier Conduction

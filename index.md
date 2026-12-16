@@ -129,6 +129,12 @@ title: Home
   </div>
 
   <div class="project-card highlight">
+    <h3><a href="writing/carp-pde">carp-pde: Compile-Time 3D Sparse PDE Compiler</a></h3>
+    <p class="card-tech">Carp Macros · C99 + WGSL · Multigrid</p>
+    <p>Compiling one Lisp s-expression simultaneously into -O3 C99 and @workgroup_size(4,4,4) FP16 WebGPU shaders, plus six frontiers where it's headed next.</p>
+  </div>
+
+  <div class="project-card highlight">
     <h3><a href="writing/ambient-ai">The Ambient AI</a></h3>
     <p>What if AI wasn't a tool you use, but a presence that shares your space?</p>
   </div>
