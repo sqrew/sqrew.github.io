@@ -26,6 +26,13 @@ title: Writing
 ## Technical Deep Dives
 
 <div class="card-grid">
+  <div class="project-card highlight">
+    <h3><a href="tmblas-voxels">TMBLAS Voxels: Multiscale Voxels &amp; PDEs in 1.3 MB of Lisp</a></h3>
+    <p class="card-tech">Carp Lisp · WebGPU · Continuum PDEs</p>
+    <p>How an 11-library zero-GC Lisp stack compiles 68.7B-voxel 16-byte cyclic HashDAGs, 0-byte folded pressure rooms, dual C99/WGSL continuum PDEs, and 6-DOF AVBD contraptions from 1.2 km down to 1 &micro;m.</p>
+    <a href="tmblas-voxels" class="card-link">Read deep dive →</a>
+  </div>
+
   <div class="project-card">
     <h3><a href="claude-persistence">Building Persistent Memory</a></h3>
     <p class="card-tech">PostgreSQL · pgvector · PostGIS</p>

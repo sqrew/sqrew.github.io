@@ -5,7 +5,7 @@ title: Projects
 
 <div class="hero">
   <h1 class="hero-title">Projects</h1>
-  <p class="hero-tagline">Things I've built. Mostly in Rust. Mostly from scratch.</p>
+  <p class="hero-tagline">Things I've built. Mostly in Carp/C/Rust.</p>
 </div>
 
 ---
@@ -29,7 +29,10 @@ title: Projects
     <h3><a href="../tmblas-voxels/">TMBLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
     <p>Multiscale (1.2km 68.7B-voxel cyclic HashDAG Menger Megastructure down to 1&micro;m Gyro-Astrolabe) 6-DOF voxel, fluid &amp; declarative PDE sandbox compiled from Carp Lisp. 80-byte CWBVH8 raymarching, Dual-Tree FMM gravity, Mag-Boots, swept Laser Slicer, Tractor &amp; zero-VRAM Scalar Beams, 16&times; telescoping pocket plugs, 6-DOF motorized joints &amp; scale-invariant blueprints, SS13 Plasma/O<sub>2</sub> hull-breach fire &amp; 3D Tesla fuse circuits, gas-coupled Kelvin vortex rings, and refractive VOF/FVM water, magma &amp; steam.</p>
-    <a href="../tmblas-voxels/" class="card-link">Run Demo →</a>
+    <div style="display: flex; gap: 1.25rem; flex-wrap: wrap;">
+      <a href="../tmblas-voxels/" class="card-link">Run Demo →</a>
+      <a href="../writing/tmblas-voxels" class="card-link">Architecture Deep Dive →</a>
+    </div>
   </div>
 
   <div class="project-card highlight">

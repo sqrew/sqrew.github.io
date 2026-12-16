@@ -29,7 +29,10 @@ title: Home
     <h3><a href="tmblas-voxels/">TMBLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
     <p>Multiscale (1.2km 68.7B-voxel cyclic HashDAG Menger Megastructure down to 1&micro;m Gyro-Astrolabe) 6-DOF voxel, fluid &amp; declarative PDE sandbox compiled from Carp Lisp. 80-byte CWBVH8 raymarching, Dual-Tree FMM gravity, Mag-Boots, swept Laser Slicer, Tractor &amp; zero-VRAM Scalar Beams, 16&times; telescoping pocket plugs, 6-DOF motorized joints &amp; scale-invariant blueprints, SS13 Plasma/O<sub>2</sub> hull-breach fire &amp; 3D Tesla fuse circuits, gas-coupled Kelvin vortex rings, and refractive VOF/FVM water, magma &amp; steam.</p>
-    <a href="tmblas-voxels/" class="card-link">Run Demo →</a>
+    <div style="display: flex; gap: 1.25rem; flex-wrap: wrap;">
+      <a href="tmblas-voxels/" class="card-link">Run Demo →</a>
+      <a href="writing/tmblas-voxels" class="card-link">Architecture Deep Dive →</a>
+    </div>
   </div>
 
   <div class="project-card highlight">
@@ -119,6 +122,12 @@ title: Home
 ## Writing
 
 <div class="card-grid">
+  <div class="project-card highlight">
+    <h3><a href="writing/tmblas-voxels">TMBLAS Voxels: Multiscale Voxels &amp; PDEs in 1.3 MB of Lisp</a></h3>
+    <p class="card-tech">Carp Lisp · WebGPU · Continuum PDEs</p>
+    <p>68.7B-voxel 16-byte cyclic HashDAGs, 0-byte folded pressure rooms, dual C99/WGSL declarative PDEs, and 6-DOF contraptions from 1.2 km to 1 &micro;m.</p>
+  </div>
+
   <div class="project-card highlight">
     <h3><a href="writing/ambient-ai">The Ambient AI</a></h3>
     <p>What if AI wasn't a tool you use, but a presence that shares your space?</p>
