@@ -28,7 +28,7 @@ title: Home
   <div class="project-card highlight">
     <h3><a href="tmblas-voxels/">TMBLAS Voxels</a></h3>
     <p class="card-tech">Carp · WebGPU · WebAssembly</p>
-    <p>Bi-infinite multiscale (64m Geode down to 10<sup>-60</sup>m Trans-Planck Astrolabe) 6-DOF voxel, fluid &amp; PDE sandbox compiled from Carp Lisp. 80-byte CWBVH8 raymarching, 16-byte 1.07B-voxel cyclic HashDAG Menger fractals, Dual-Tree FMM + O(1) Taylor fields, co-moving Equivalence-Principle pockets, topological 6-DOF voxel fracture, 3D Kelvin vortex rings, and GPU-resident D3Q19 LBM/FVM refractive water, magma &amp; boiling steam.</p>
+    <p>Multiscale (1.2km 68.7B-voxel cyclic HashDAG Menger Megastructure down to 1&micro;m Gyro-Astrolabe) 6-DOF voxel, fluid &amp; declarative PDE sandbox compiled from Carp Lisp. 80-byte CWBVH8 raymarching, Dual-Tree FMM gravity, Mag-Boots, swept Laser Slicer, Tractor &amp; zero-VRAM Scalar Beams, 16&times; telescoping pocket plugs, 6-DOF motorized joints &amp; scale-invariant blueprints, SS13 Plasma/O<sub>2</sub> hull-breach fire &amp; 3D Tesla fuse circuits, gas-coupled Kelvin vortex rings, and refractive VOF/FVM water, magma &amp; steam.</p>
     <a href="tmblas-voxels/" class="card-link">Run Demo →</a>
   </div>
 
